@@ -1,0 +1,18 @@
+{
+  "name": "synthese-qualite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Synthese Qualite - Worker API + interface (Cloudflare Workers, D1, Assets)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:local": "wrangler d1 execute synthese_qualite --local --file=db/schema.sql && wrangler d1 execute synthese_qualite --local --file=db/seed.dev.sql",
+    "db:reset": "node -e \"require('node:fs').rmSync('.wrangler/state/v3/d1',{recursive:true,force:true})\" && npm run db:local",
+    "check": "wrangler deploy --dry-run --outdir dist",
+    "upload:preview": "wrangler versions upload",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.152.0"
+  }
+}

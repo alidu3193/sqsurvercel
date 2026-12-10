@@ -1,0 +1,4 @@
+# Copie ce fichier en .dev.vars pour le dev local.
+# Le PIN maitre de production n'est pas recuperable depuis Cloudflare :
+# mets ici une valeur de test.
+MASTER_RECOVERY_PIN=000000

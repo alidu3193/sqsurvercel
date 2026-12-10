@@ -1,0 +1,26 @@
+{
+  // Nom du Worker en production : la version "healthy" tourne sous ce nom.
+  // Un `npx wrangler deploy` depuis ce dossier mettrait a jour la prod.
+  "name": "synthese-qualite-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-07",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Le Worker traite /api/* puis delegue le reste aux assets statiques.
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "synthese_qualite",
+      "database_id": "7a590e7f-9271-4c5f-934a-ed1c8e45013c",
+      // Base locale (wrangler dev) : .wrangler/state
+      "migrations_dir": "db/migrations"
+    }
+  ]
+}

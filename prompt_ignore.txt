@@ -1,0 +1,6 @@
+je veux que les messages qui aparaissent autant que message navigateur , soient impelementé dans une fenetre qui appartient a la front de l'app .
+je veux ajouter une session manager . et ne plus créer une session master . donc le choix opérateur et manager. 
+je veux que les noms des permissions soient pertinentes avec leur fonction .
+dans le menu transferer , je veux ajouter la possibilité de transferer une à plusieurs références , chaqu'une sa propre quantité . 
+dans les importations excel , je veux avoir un aperçu avant l'importation avec la possibilité de choisir les lignes a importer ou tout importer avec l'outil selection sans toucher a la logique metier . 
+execute ces changement et fait un audit au final pour assurer le fonctionnement entre tout les éléments 

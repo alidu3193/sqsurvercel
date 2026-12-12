@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-12-11T06-46-39-336Z",
+  "appState": {
+    "revision": 0,
+    "updated_at": "2026-12-08 17:29:29",
+    "sharedDatas": [
+      [
+        "LEG-1",
+        "Legacy One",
+        "F1H"
+      ],
+      [
+        "LEG2",
+        "Legacy Two",
+        "F2H"
+      ]
+    ],
+    "checksum": "e34de01401d526f0f627789648fec24b29435beb7517798ab85bcaf22a78432e"
+  },
+  "htmlSeed": {
+    "datas": [],
+    "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "referenceCatalog": {
+    "datas": [
+      {
+        "reference": "LEG-1",
+        "designation": "Legacy One",
+        "type": "F1H"
+      },
+      {
+        "reference": "LEG2",
+        "designation": "Legacy Two",
+        "type": "F2H"
+      }
+    ],
+    "checksum": "e34de01401d526f0f627789648fec24b29435beb7517798ab85bcaf22a78432e"
+  },
+  "duplicates": []
+}

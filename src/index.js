@@ -26,7 +26,7 @@ var VALID_PAGES = /* @__PURE__ */ new Set([
   "mois",
   "ref"
 ]);
-var VALID_PERMISSIONS = /* @__PURE__ */ new Set(["deleteRows", "exportData", "editValidatedRows", "transferStock"]);
+var VALID_PERMISSIONS = /* @__PURE__ */ new Set(["deleteRows", "exportData", "editValidatedRows", "transferStock", "createOperators", "viewAllOperators"]);
 var LEGACY_PERMISSION_KEYS = {
   rebutDelete: "deleteRows",
   sharedExport: "exportData",
@@ -170,10 +170,12 @@ async function getSession(request, env) {
   const permissions = await env.DB.prepare(
     "SELECT permission, allowed FROM user_permissions WHERE user_id = ?"
   ).bind(row.id).all();
-  const allowed = new Map((permissions.results || []).map((item) => [normalizePermissionKey(item.permission), Number(item.allowed) === 1]));
-  const pages = isManagerRole(row.role) ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => allowed.get(`page:${page}`) === true);
+  const permissionRows = permissions.results || [];
+  const allowed = new Map(permissionRows.map((item) => [normalizePermissionKey(item.permission), Number(item.allowed) === 1]));
+  const legacyManagerDefaults = row.role === "manager" && permissionRows.length === 0;
+  const pages = row.role === "master" || legacyManagerDefaults ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => allowed.get(`page:${page}`) === true);
   const grants = {};
-  for (const permission of VALID_PERMISSIONS) grants[permission] = isManagerRole(row.role) || allowed.get(permission) === true;
+  for (const permission of VALID_PERMISSIONS) grants[permission] = row.role === "master" || legacyManagerDefaults && permission !== "viewAllOperators" || allowed.get(permission) === true;
   return {
     sessionId: row.session_id,
     userId: row.id,
@@ -197,8 +199,8 @@ function publicUser(user) {
 async function audit(env, actor, action, resource, resourceId, outcome, metadata = {}) {
   await env.DB.prepare(
     `INSERT INTO audit_log
-      (id, actor_user_id, actor_label, action, resource, resource_id, outcome, metadata_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      (id, actor_user_id, actor_label, action, resource, resource_id, outcome, metadata_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     crypto.randomUUID(),
     actor ? actor.userId : null,
@@ -207,8 +209,20 @@ async function audit(env, actor, action, resource, resourceId, outcome, metadata
     resource.slice(0, 80),
     resourceId ? String(resourceId).slice(0, 120) : null,
     outcome.slice(0, 24),
-    JSON.stringify(metadata).slice(0, 2e3)
+    JSON.stringify(metadata).slice(0, 2e3),
+    new Date().toISOString()
   ).run();
+}
+async function auditSessionEvent(env, actor, action, target, detail, metadata = {}) {
+  await audit(env, actor, action, "session", target.login, "success", {
+    detail,
+    targetUserId: target.id,
+    targetLogin: target.login,
+    targetRole: target.role,
+    actorUserId: actor ? actor.userId : null,
+    actorLogin: actor ? actor.id : "non connect\xE9",
+    ...metadata
+  });
 }
 async function getRecoveryGrant(request, env) {
   const token = cookieValue(request, RECOVERY_COOKIE);
@@ -237,14 +251,16 @@ async function loadProfile(env, userId) {
   const values = await env.DB.prepare(
     "SELECT permission, allowed FROM user_permissions WHERE user_id = ?"
   ).bind(userId).all();
-  const permissions = new Map((values.results || []).map((row) => [normalizePermissionKey(row.permission), Number(row.allowed) === 1]));
+  const permissionRows = values.results || [];
+  const permissions = new Map(permissionRows.map((row) => [normalizePermissionKey(row.permission), Number(row.allowed) === 1]));
+  const legacyManagerDefaults = user.role === "manager" && permissionRows.length === 0;
   return {
     id: user.login,
     name: user.display_name || "",
     role: apiRole(user.role),
     active: Number(user.active) === 1,
-    pages: isManagerRole(user.role) ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => permissions.get(`page:${page}`) === true),
-    permissions: Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, isManagerRole(user.role) || permissions.get(key) === true]))
+    pages: user.role === "master" || legacyManagerDefaults ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => permissions.get(`page:${page}`) === true),
+    permissions: Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, user.role === "master" || legacyManagerDefaults && key !== "viewAllOperators" || permissions.get(key) === true]))
   };
 }
 function validateLogin(login2) {
@@ -501,20 +517,26 @@ async function listUsers(request, env) {
   if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405);
   const auth = await requireManager(request, env);
   if (auth.response) return auth.response;
+  if (auth.user.role !== "master" && auth.user.permissions.viewAllOperators !== true) {
+    return jsonResponse({ error: "The view-all-operators permission is required." }, 403);
+  }
   const rows = await env.DB.prepare(
     `SELECT u.id, u.login, u.display_name, ${EFFECTIVE_ROLE_SQL} AS role, u.active, u.created_at
      FROM users u LEFT JOIN manager_accounts ma ON ma.user_id = u.id
-     WHERE u.deleted_at IS NULL ORDER BY u.created_at, u.login`
-  ).all();
+     WHERE u.deleted_at IS NULL AND (? = 'master' OR (${EFFECTIVE_ROLE_SQL}) = 'operator')
+     ORDER BY u.created_at, u.login`
+  ).bind(auth.user.role).all();
   const users = [];
   for (const row of rows.results || []) {
     const item = publicUser(row);
     const grants = await env.DB.prepare(
       "SELECT permission, allowed FROM user_permissions WHERE user_id = ?"
     ).bind(row.id).all();
-    const permissionMap = new Map((grants.results || []).map((grant) => [normalizePermissionKey(grant.permission), Number(grant.allowed) === 1]));
-    item.pages = isManagerRole(row.role) ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => permissionMap.get(`page:${page}`) === true);
-    item.permissions = Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, isManagerRole(row.role) || permissionMap.get(key) === true]));
+    const grantRows = grants.results || [];
+    const permissionMap = new Map(grantRows.map((grant) => [normalizePermissionKey(grant.permission), Number(grant.allowed) === 1]));
+    const legacyManagerDefaults = row.role === "manager" && grantRows.length === 0;
+    item.pages = row.role === "master" || legacyManagerDefaults ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => permissionMap.get(`page:${page}`) === true);
+    item.permissions = Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, row.role === "master" || legacyManagerDefaults && key !== "viewAllOperators" || permissionMap.get(key) === true]));
     users.push(item);
   }
   return jsonResponse({ users });
@@ -548,7 +570,13 @@ async function createUser(request, env) {
     return jsonResponse({ error: "Invalid user details, pages, permissions, or passcode." }, 400);
   }
   if (role === "manager" && auth.user.role !== "master") {
-    return jsonResponse({ error: "Only the existing Master account can create Manager accounts." }, 403);
+    return jsonResponse({ error: "Only the Master account can promote an account to Manager." }, 403);
+  }
+  if (role === "operator" && auth.user.role !== "master" && auth.user.permissions.createOperators !== true) {
+    return jsonResponse({ error: "The create-operator permission is required." }, 403);
+  }
+  if (role === "operator" && (permissions.createOperators === true || permissions.viewAllOperators === true)) {
+    return jsonResponse({ error: "Manager-only permissions can only be assigned to Manager accounts." }, 400);
   }
   try {
     const userId = crypto.randomUUID();
@@ -560,17 +588,23 @@ async function createUser(request, env) {
       operations.push(env.DB.prepare(
         "INSERT INTO manager_accounts (user_id) VALUES (?)"
       ).bind(userId));
-    } else {
-      const values = [
-        ...pages.map((page) => [`page:${page}`, true]),
-        ...Object.entries(permissions)
-      ];
-      operations.push(...values.map(([permission, allowed]) => env.DB.prepare(
-        "INSERT INTO user_permissions (user_id, permission, allowed) VALUES (?, ?, ?)"
-      ).bind(userId, permission, allowed ? 1 : 0)));
     }
+    const values = [
+      ...pages.map((page) => [`page:${page}`, true]),
+      ...Object.entries(permissions)
+    ];
+    operations.push(...values.map(([permission, allowed]) => env.DB.prepare(
+      "INSERT INTO user_permissions (user_id, permission, allowed) VALUES (?, ?, ?)"
+    ).bind(userId, permission, allowed ? 1 : 0)));
     await env.DB.batch(operations);
-    await audit(env, auth.user, "user.create", "user", login2, "success", { role, pages });
+    await auditSessionEvent(
+      env,
+      auth.user,
+      role === "operator" ? "session.operator_created" : "session.manager_created",
+      { id: userId, login: login2, role },
+      `${role === "operator" ? "Opérateur" : "Manager"} « ${login2} » créé par ${auth.user.id} (ID ${auth.user.userId}).`,
+      { pages, assignedPermissions: permissions }
+    );
     return jsonResponse({ ok: true, user: await loadProfile(env, userId) }, 201);
   } catch (error) {
     if (/unique|constraint/i.test(String(error && error.message))) return jsonResponse({ error: "Login already exists." }, 409);
@@ -587,7 +621,7 @@ async function updateUser(request, env, login2) {
   if (parsed.error) return parsed.error;
   const body = parsed.body || {};
   const target = await env.DB.prepare(
-    `SELECT u.id, u.login, ${EFFECTIVE_ROLE_SQL} AS role, u.active
+    `SELECT u.id, u.login, u.display_name, ${EFFECTIVE_ROLE_SQL} AS role, u.active
      FROM users u LEFT JOIN manager_accounts ma ON ma.user_id = u.id
      WHERE u.login = ? COLLATE NOCASE AND u.deleted_at IS NULL`
   ).bind(login2).first();
@@ -595,17 +629,42 @@ async function updateUser(request, env, login2) {
   const self = target.id === auth.user.userId;
   const canManageTarget = self || (auth.user.role === "master" ? target.role !== "master" : target.role === "operator");
   if (!canManageTarget) return jsonResponse({ error: "Managers can manage operator accounts only." }, 403);
-  if (body.role !== void 0 && body.role !== apiRole(target.role)) return jsonResponse({ error: "Role changes require creating a new account." }, 400);
+  if (body.role !== void 0 && (auth.user.role !== "master" || target.role === "master" || !["manager", "operator"].includes(body.role))) return jsonResponse({ error: "Only the Master account can change a user role." }, 403);
   if (body.active !== void 0 && typeof body.active !== "boolean") return jsonResponse({ error: "Invalid active state." }, 400);
   if (self && body.active === false) return jsonResponse({ error: "You cannot disable your own account." }, 400);
   if (body.name !== void 0 && (typeof body.name !== "string" || body.name.length > 60)) return jsonResponse({ error: "Invalid display name." }, 400);
   if (body.pages !== void 0 && !validatePages(body.pages)) return jsonResponse({ error: "Invalid page permissions." }, 400);
   if (body.permissions !== void 0 && !validatePermissions(body.permissions)) return jsonResponse({ error: "Invalid permissions." }, 400);
+  if (target.role === "operator" && body.permissions && (body.permissions.createOperators === true || body.permissions.viewAllOperators === true)) return jsonResponse({ error: "Manager-only permissions can only be assigned to Manager accounts." }, 400);
   if (body.password !== void 0 && !validatePassword(body.password)) return jsonResponse({ error: "Passcode must contain at least 12 characters." }, 400);
-  if (isManagerRole(target.role) && (body.pages !== void 0 || body.permissions !== void 0)) {
-    return jsonResponse({ error: "Manager permissions cannot be reduced." }, 400);
+  if (target.role === "manager" && auth.user.role !== "master" && (body.pages !== void 0 || body.permissions !== void 0 || body.role !== void 0)) {
+    return jsonResponse({ error: "Only the Master account can modify Manager permissions or role." }, 403);
   }
   try {
+    const snapshotResult = await env.DB.prepare(
+      "SELECT permission, allowed FROM user_permissions WHERE user_id = ?"
+    ).bind(target.id).all();
+    const snapshotRows = snapshotResult.results || [];
+    const legacyManagerDefaults = target.role === "manager" && snapshotRows.length === 0;
+    const beforePermissions = legacyManagerDefaults
+      ? Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, key !== "viewAllOperators"]))
+      : Object.fromEntries(snapshotRows.filter((row) => VALID_PERMISSIONS.has(normalizePermissionKey(row.permission))).map((row) => [normalizePermissionKey(row.permission), Number(row.allowed) === 1]));
+    const beforePages = legacyManagerDefaults
+      ? [...VALID_PAGES]
+      : snapshotRows.filter((row) => row.permission.startsWith("page:") && Number(row.allowed) === 1).map((row) => row.permission.slice(5));
+    const afterPermissions = { ...(body.permissions === void 0 ? beforePermissions : body.permissions) };
+    if (body.role === "operator") {
+      afterPermissions.createOperators = false;
+      afterPermissions.viewAllOperators = false;
+    }
+    if (body.role === "manager" && target.role !== "manager") {
+      await env.DB.prepare("INSERT OR IGNORE INTO manager_accounts (user_id) VALUES (?)").bind(target.id).run();
+    } else if (body.role === "operator" && target.role === "manager") {
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM manager_accounts WHERE user_id = ?").bind(target.id),
+        env.DB.prepare("DELETE FROM user_permissions WHERE user_id = ? AND permission IN ('createOperators', 'viewAllOperators')").bind(target.id)
+      ]);
+    }
     if (body.active === false && isManagerRole(target.role)) {
       const remaining = await env.DB.prepare(
         `SELECT COUNT(*) AS total FROM users u
@@ -638,21 +697,68 @@ async function updateUser(request, env, login2) {
     if (body.active === false) {
       await env.DB.prepare("UPDATE app_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind((/* @__PURE__ */ new Date()).toISOString(), target.id).run();
     }
-    if (!isManagerRole(target.role) && (body.pages !== void 0 || body.permissions !== void 0)) {
-      const current = await env.DB.prepare(
-        "SELECT permission, allowed FROM user_permissions WHERE user_id = ?"
-      ).bind(target.id).all();
-      const currentPermissions = Object.fromEntries((current.results || []).filter((row) => VALID_PERMISSIONS.has(normalizePermissionKey(row.permission))).map((row) => [normalizePermissionKey(row.permission), Number(row.allowed) === 1]));
-      const currentPages = (current.results || []).filter((row) => row.permission.startsWith("page:") && Number(row.allowed) === 1).map((row) => row.permission.slice(5));
+    if ((target.role !== "master") && (body.pages !== void 0 || body.permissions !== void 0)) {
       await setUserPermissions(
         env,
         target.id,
-        body.pages === void 0 ? currentPages : body.pages,
-        body.permissions === void 0 ? currentPermissions : body.permissions
+        body.pages === void 0 ? beforePages : body.pages,
+        afterPermissions
       );
     }
-    const changed = Object.keys(body).filter((key) => ["name", "active", "password", "pages", "permissions"].includes(key));
-    await audit(env, auth.user, body.password !== void 0 ? "user.passcode_reset" : "user.update", "user", target.login, "success", { fields: changed });
+    let auditEventsWritten = 0;
+    if (body.role !== void 0 && body.role !== target.role) {
+      const promoted = body.role === "manager";
+      await auditSessionEvent(env, auth.user, promoted ? "session.role_promoted" : "session.role_demoted", { ...target, role: body.role },
+        `Rôle de « ${target.login} » modifié de ${target.role} vers ${body.role} par ${auth.user.id} (ID ${auth.user.userId}).`,
+        { previousRole: target.role, newRole: body.role });
+      auditEventsWritten++;
+    }
+    if (body.active !== void 0 && body.active !== (Number(target.active) === 1)) {
+      const enabled = body.active === true;
+      await auditSessionEvent(env, auth.user, enabled ? "session.enabled" : "session.disabled", { ...target, role: body.role || target.role },
+        `Session « ${target.login} » ${enabled ? "réactivée" : "désactivée"} par ${auth.user.id} (ID ${auth.user.userId}).`);
+      auditEventsWritten++;
+    }
+    if (body.permissions !== void 0 || body.role === "operator" && target.role === "manager") {
+      for (const key of VALID_PERMISSIONS) {
+        const wasAllowed = beforePermissions[key] === true;
+        const isAllowed = afterPermissions[key] === true;
+        if (wasAllowed === isAllowed) continue;
+        await auditSessionEvent(env, auth.user, isAllowed ? "permission.granted" : "permission.revoked", { ...target, role: body.role || target.role },
+          `Permission « ${key} » ${isAllowed ? "attribuée" : "retirée"} à « ${target.login} » par ${auth.user.id} (ID ${auth.user.userId}).`,
+          { permission: key, granted: isAllowed });
+        auditEventsWritten++;
+      }
+    }
+    if (body.pages !== void 0) {
+      const beforePageSet = new Set(beforePages);
+      const afterPageSet = new Set(body.pages);
+      for (const page of VALID_PAGES) {
+        const wasAllowed = beforePageSet.has(page);
+        const isAllowed = afterPageSet.has(page);
+        if (wasAllowed === isAllowed) continue;
+        await auditSessionEvent(env, auth.user, isAllowed ? "page_permission.granted" : "page_permission.revoked", { ...target, role: body.role || target.role },
+          `Accès à la page « ${page} » ${isAllowed ? "accordé" : "retiré"} pour « ${target.login} » par ${auth.user.id} (ID ${auth.user.userId}).`,
+          { page, granted: isAllowed });
+        auditEventsWritten++;
+      }
+    }
+    if (body.password !== void 0) {
+      await auditSessionEvent(env, auth.user, "session.passcode_reset", target,
+        `Passcode de la session « ${target.login} » réinitialisé par ${auth.user.id} (ID ${auth.user.userId}).`);
+      auditEventsWritten++;
+    }
+    if (body.name !== void 0 && body.name.trim() !== (target.display_name || "")) {
+      await auditSessionEvent(env, auth.user, "session.name_changed", target,
+        `Nom affiché de la session « ${target.login} » modifié par ${auth.user.id} (ID ${auth.user.userId}).`,
+        { newDisplayName: body.name.trim() });
+      auditEventsWritten++;
+    }
+    if (auditEventsWritten === 0) {
+      await auditSessionEvent(env, auth.user, "session.updated", target,
+        `Session « ${target.login} » mise à jour par ${auth.user.id} (ID ${auth.user.userId}).`,
+        { fields: Object.keys(body).filter((key) => ["name", "active", "password", "pages", "permissions", "role"].includes(key)) });
+    }
     if (body.password !== void 0) {
       await env.DB.prepare(
         "UPDATE app_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL AND (? IS NULL OR id != ?)"
@@ -696,7 +802,8 @@ async function deleteUser(request, env, login2) {
     env.DB.prepare("DELETE FROM user_permissions WHERE user_id = ?").bind(target.id),
     env.DB.prepare("UPDATE app_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind((/* @__PURE__ */ new Date()).toISOString(), target.id)
   ]);
-  await audit(env, auth.user, "user.disable", "user", target.login, "success");
+  await auditSessionEvent(env, auth.user, "session.deleted", target,
+    `Session « ${target.login} » supprimée par ${auth.user.id} (ID ${auth.user.userId}).`);
   return jsonResponse({ ok: true });
 }
 async function auditApi(request, env) {
@@ -704,12 +811,23 @@ async function auditApi(request, env) {
   if (!user) return jsonResponse({ error: "Authentication required." }, 401);
   if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405);
   if (!isManagerRole(user.role)) return jsonResponse({ error: "Manager permission required." }, 403);
-  const limit = Math.max(1, Math.min(500, Number(new URL(request.url).searchParams.get("limit")) || 300));
-  const rows = await env.DB.prepare(
-    `SELECT actor_label, action, resource, resource_id, outcome, metadata_json, created_at
-     FROM audit_log ORDER BY created_at DESC LIMIT ?`
-  ).bind(limit).all();
-  const events = (rows.results || []).map((row) => {
+  const url = new URL(request.url);
+  const limit = Math.max(1, Math.min(500, Number(url.searchParams.get("limit")) || 300));
+  const beforeAt = String(url.searchParams.get("beforeAt") || "").slice(0, 40);
+  const beforeId = String(url.searchParams.get("beforeId") || "").slice(0, 80);
+  const hasCursor = !!(beforeAt && beforeId);
+  const query = hasCursor
+    ? `SELECT id, actor_label, action, resource, resource_id, outcome, metadata_json, created_at
+       FROM audit_log WHERE created_at < ? OR (created_at = ? AND id < ?)
+       ORDER BY created_at DESC, id DESC LIMIT ?`
+    : `SELECT id, actor_label, action, resource, resource_id, outcome, metadata_json, created_at
+       FROM audit_log ORDER BY created_at DESC, id DESC LIMIT ?`;
+  const rows = hasCursor
+    ? await env.DB.prepare(query).bind(beforeAt, beforeAt, beforeId, limit + 1).all()
+    : await env.DB.prepare(query).bind(limit + 1).all();
+  const source = rows.results || [];
+  const hasMore = source.length > limit;
+  const events = source.slice(0, limit).map((row) => {
     let metadata = {};
     try {
       metadata = JSON.parse(row.metadata_json || "{}");
@@ -717,13 +835,43 @@ async function auditApi(request, env) {
       metadata = { detail: "Invalid event metadata" };
     }
     return {
+      id: row.id,
       at: row.created_at,
       actor: row.actor_label || "non connect\xE9",
       action: row.action,
-      detail: [row.resource, row.resource_id, row.outcome, metadata.detail || JSON.stringify(metadata)].filter(Boolean).join(" \xB7 ")
+      detail: metadata.detail || [row.resource, row.resource_id, row.outcome].filter(Boolean).join(" \xB7 ")
     };
   });
-  return jsonResponse({ events });
+  return jsonResponse({ events, hasMore });
+}
+async function auditEventApi(request, env) {
+  if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+  if (!sameOrigin(request)) return jsonResponse({ error: "Origin not allowed." }, 403);
+  const user = await getSession(request, env);
+  if (!user) return jsonResponse({ error: "Authentication required." }, 401);
+  const parsed = await readJson(request, 4096);
+  if (parsed.error) return parsed.error;
+  const body = parsed.body || {};
+  const action = typeof body.action === "string" ? body.action.trim().slice(0, 80) : "";
+  const detail = typeof body.detail === "string" ? body.detail.slice(0, 240) : "";
+  const section = typeof body.section === "string" && /^[a-z0-9:_-]{1,40}$/i.test(body.section) ? body.section : "app";
+  if (!action) return jsonResponse({ error: "An audit action is required." }, 400);
+  if (/^(session\.|permission\.|page_permission\.)/i.test(action)) {
+    return jsonResponse({ error: "Administrative audit events are generated by the server." }, 403);
+  }
+  const id = crypto.randomUUID();
+  const at = new Date().toISOString();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO audit_log
+        (id, actor_user_id, actor_label, action, resource, resource_id, outcome, metadata_json, created_at)
+       VALUES (?, ?, ?, ?, ?, NULL, 'success', ?, ?)`
+    ).bind(id, user.userId, user.id, action, section, JSON.stringify({ detail, section }), at).run();
+    return jsonResponse({ ok: true, event: { id, at, actor: user.id, action, detail: [section, detail].filter(Boolean).join(" \xB7 ") } }, 201);
+  } catch (error) {
+    console.error("Audit event write failed.", error);
+    return jsonResponse({ error: "Unable to record the audit event." }, 503);
+  }
 }
 async function auditExportApi(request, env) {
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
@@ -731,7 +879,33 @@ async function auditExportApi(request, env) {
   const auth = await requireManager(request, env);
   if (auth.response) return auth.response;
   await audit(env, auth.user, "audit.export", "audit_log", null, "success");
-  return jsonResponse({ ok: true });
+  const rows = await env.DB.prepare(
+    `SELECT id, actor_label, action, resource, resource_id, outcome, metadata_json, created_at
+     FROM audit_log ORDER BY created_at DESC, id DESC LIMIT 10000`
+  ).all();
+  const quote = (value) => {
+    let text = String(value ?? "");
+    if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const lines = [["ID événement", "Date et heure", "Auteur (session)", "Événement", "Détails"]];
+  for (const row of rows.results || []) {
+    let metadata = {};
+    try { metadata = JSON.parse(row.metadata_json || "{}"); } catch (error) { metadata = {}; }
+    const detail = metadata.detail || [row.resource, row.resource_id, row.outcome].filter(Boolean).join(" · ");
+    lines.push([row.id, row.created_at, row.actor_label || "non connecté", row.action, detail]);
+  }
+  const csv = "\uFEFF" + lines.map((line) => line.map(quote).join(";")).join("\r\n");
+  const filename = `journal_evenements_${new Date().toISOString().slice(0, 10)}.csv`;
+  return new Response(csv, {
+    status: 200,
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="${filename}"`,
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
+    }
+  });
 }
 async function authorize(request, env) {
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
@@ -742,7 +916,7 @@ async function authorize(request, env) {
   if (parsed.error) return parsed.error;
   const permission = parsed.body && parsed.body.permission;
   if (!VALID_PERMISSIONS.has(permission)) return jsonResponse({ error: "Unknown permission." }, 400);
-  const allowed = isManagerRole(user.role) || user.permissions[permission] === true;
+  const allowed = user.role === "master" || user.permissions[permission] === true;
   await audit(env, user, `permission.${permission}`, "operation", null, allowed ? "allowed" : "denied");
   return allowed ? jsonResponse({ ok: true }) : jsonResponse({ error: "Permission denied." }, 403);
 }
@@ -751,7 +925,7 @@ var PRIVATE_DATA_PAGES = { triret: "triret", faux: "faux" };
 var LOGI_LOCATION_IDS = /* @__PURE__ */ new Set(["usine", "depot1", "depot2"]);
 var LOGI_LOCATION_NAMES = { usine: "Usine", depot1: "DZLINK 5", depot2: "DZLINK 4" };
 function hasPageAccess(user, page) {
-  return isManagerRole(user.role) || user.pages.includes(page);
+  return user.role === "master" || user.pages.includes(page);
 }
 function readStoredAppState(row) {
   try {
@@ -807,32 +981,71 @@ function validRows(rows, maxRows = 5e4) {
 function mergeMonthlySynthesis(existingRows, sourceRows, date) {
   const rows = existingRows.map((row) => [...row]);
   const month = String(date).slice(3);
-  const keyFor = /* @__PURE__ */ __name((row) => [
-    String(row[0] || "").trim().toUpperCase(),
-    String(row[3] || "").trim().toLowerCase(),
-    String(row[7] || "").trim().toLowerCase()
-  ].join("|"), "keyFor");
-  const indexes = /* @__PURE__ */ new Map();
+  const normalize = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
+  const dateParts = (value) => {
+    const match = String(value ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\sT]+(\d{1,2}):(\d{2}))?/);
+    if (!match) return null;
+    const day = Number(match[1]);
+    const monthNumber = Number(match[2]);
+    const year = Number(match[3]);
+    const hour = match[4] === void 0 ? null : Number(match[4]);
+    const minute = match[5] === void 0 ? null : Number(match[5]);
+    const stamp = Date.UTC(year, monthNumber - 1, day);
+    const parsed = new Date(stamp);
+    if (monthNumber < 1 || monthNumber > 12 || day < 1 || day > 31 || parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== monthNumber - 1 || parsed.getUTCDate() !== day || hour !== null && (hour > 23 || minute > 59)) return null;
+    return { day, month: monthNumber, year, hour, minute, stamp };
+  };
+  const dateOnly = (value) => {
+    const parts = dateParts(value);
+    if (!parts) return String(value ?? "").trim().slice(0, 10);
+    const pad = (number) => String(number).padStart(2, "0");
+    return `${pad(parts.day)}/${pad(parts.month)}/${parts.year}`;
+  };
+  // Same shift boundaries as Tri/Ret. HH:MM determines the shift; the full
+  // source timestamp is retained in Synthèse mensuelle.
+  const shiftKey = (value) => {
+    const parts = dateParts(value);
+    if (!parts || parts.hour === null) return "sans-shift";
+    const weekday = (stamp) => new Date(stamp).getUTCDay();
+    const previousDay = parts.stamp - 864e5;
+    const weekendStart = (stamp) => weekday(stamp) === 4 || weekday(stamp) === 5;
+    const hour = parts.hour;
+    if (hour >= 22) return weekendStart(parts.stamp) ? "vsd" : "nuit";
+    if (hour < 6) return weekendStart(previousDay) ? "vsd" : "nuit";
+    if (hour < 10 && weekendStart(previousDay)) return "vsd";
+    return hour < 14 ? "matin" : "apres";
+  };
+  const keyFor = (row) => JSON.stringify([
+    normalize(row[0]),
+    normalize(row[1]),
+    normalize(row[3]),
+    normalize(row[7]),
+    dateOnly(row[8]),
+    shiftKey(row[8])
+  ]);
+  const indexes = new Map();
   rows.forEach((row, index) => {
-    if (String(row[8] || "").slice(3) === month) indexes.set(keyFor(row), index);
+    if (dateOnly(row[8]).slice(3) === month) indexes.set(keyFor(row), index);
   });
   let created = 0;
   let accumulated = 0;
-  const number = /* @__PURE__ */ __name((value) => {
+  const number = (value) => {
     const parsed = Number.parseFloat(String(value ?? ""));
     return Number.isFinite(parsed) ? parsed : 0;
-  }, "number");
+  };
   for (const source of sourceRows) {
     const reference = String(source[0] || "").trim();
     if (!reference) continue;
     const key = keyFor(source);
+    const sourceDateTime = String(source[8] || "").trim() || date;
     const index = indexes.get(key);
     if (index !== void 0) {
       const current = rows[index];
       [2, 4, 5, 6].forEach((column) => {
         current[column] = number(current[column]) + number(source[column]);
       });
-      current[8] = date;
+      // Preserve an existing full timestamp; never replace it with date-only.
+      if (!/^\d{1,2}\/\d{1,2}\/\d{4}[\sT]+\d{1,2}:\d{2}/.test(String(current[8] || ""))) current[8] = sourceDateTime;
       accumulated++;
     } else {
       rows.push([
@@ -844,7 +1057,7 @@ function mergeMonthlySynthesis(existingRows, sourceRows, date) {
         number(source[5]),
         number(source[6]),
         source[7],
-        date
+        sourceDateTime
       ]);
       indexes.set(key, rows.length - 1);
       created++;
@@ -1078,6 +1291,285 @@ async function ensureUserPrivateScope(env, user) {
   }
   throw new Error("Could not migrate legacy private session data safely.");
 }
+// --- Reference catalog (DATAS) -------------------------------------------------
+// Role-scoped Manager permissions and detailed session audit events are enabled.
+// The `reference_catalog` table (migration 0010_reference_catalog.sql) is the
+// source of truth for the DATAS referential. The legacy copy kept in
+// app_state.shared.datas stays readable through /api/data but can no longer be
+// modified through it. Only the master account may import or restore it.
+var REFERENCE_CATALOG_MAX_ROWS = 20000;
+var REFERENCE_CATALOG_SEARCH_LIMIT = 500;
+function normalizeReference(value) {
+  return String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+function referenceCell(row, index) {
+  const value = Array.isArray(row) ? row[index] : row ? [row.reference, row.designation, row.type][index] : void 0;
+  return value === null || value === void 0 ? "" : String(value);
+}
+function toCatalogRow(row) {
+  return {
+    reference: referenceCell(row, 0),
+    designation: referenceCell(row, 1),
+    type: referenceCell(row, 2)
+  };
+}
+function parseReferenceRows(value) {
+  if (!Array.isArray(value) || value.length > REFERENCE_CATALOG_MAX_ROWS) return null;
+  const rows = [];
+  for (const row of value) {
+    if (Array.isArray(row)) {
+      if (row.length > 32 || !row.every((item) => typeof item === "string" && item.length <= 4000 || typeof item === "number" && Number.isFinite(item) || item === null)) return null;
+    } else if (!row || typeof row !== "object" || [row.reference, row.designation, row.type].some((item) => !(typeof item === "string" && item.length <= 4000 || typeof item === "number" && Number.isFinite(item) || item === null || item === void 0))) {
+      return null;
+    }
+    rows.push(toCatalogRow(row));
+  }
+  return rows;
+}
+async function referenceChecksum(rows) {
+  let payload = "";
+  for (const row of rows) payload += `${row.reference}|${row.designation}|${row.type}`;
+  return sha256(payload);
+}
+async function referenceCatalogAvailable(env) {
+  const row = await env.DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'reference_catalog'"
+  ).first();
+  return !!row;
+}
+async function loadReferenceCatalog(env) {
+  const rows = await env.DB.prepare(
+    "SELECT reference, designation, type FROM reference_catalog ORDER BY position_origin ASC, id ASC"
+  ).all();
+  return (rows.results || []).map((row) => ({
+    reference: row.reference || "",
+    designation: row.designation || "",
+    type: row.type || ""
+  }));
+}
+async function requireMaster(request, env) {
+  const user = await getSession(request, env);
+  if (!user) return { response: jsonResponse({ error: "Authentication required." }, 401) };
+  if (user.role !== "master") return { response: jsonResponse({ error: "Master permission required." }, 403) };
+  return { user };
+}
+function escapeLikePattern(value) {
+  return String(value).replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+async function replaceReferenceCatalog(env, user, action, rows, metadata = {}) {
+  const before = await loadReferenceCatalog(env);
+  const checksumBefore = await referenceChecksum(before);
+  const checksumAfter = await referenceChecksum(rows);
+  const importId = crypto.randomUUID();
+  const insertFor = (row, index) => env.DB.prepare(
+    `INSERT INTO reference_catalog_staging
+       (import_id, position_origin, reference, designation, type, reference_normalized)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).bind(importId, index, row.reference, row.designation, row.type, normalizeReference(row.reference));
+
+  // Charger la zone de préparation par lots. Le catalogue actif reste intact
+  // tant que tous les lots n'ont pas été écrits avec succès.
+  for (let start = 0; start < rows.length; start += 400) {
+    const chunk = rows.slice(start, start + 400).map((row, index) => insertFor(row, start + index));
+    if (chunk.length) await env.DB.batch(chunk);
+  }
+
+  // D1 exécute ce batch dans une transaction : le catalogue n'est remplacé
+  // que si l'insertion finale, l'historique et l'audit réussissent ensemble.
+  const finalBatch = [
+    env.DB.prepare("DELETE FROM reference_catalog"),
+    env.DB.prepare(
+      `INSERT INTO reference_catalog (reference, designation, type, position_origin, reference_normalized)
+       SELECT reference, designation, type, position_origin, reference_normalized
+       FROM reference_catalog_staging WHERE import_id = ? ORDER BY position_origin ASC`
+    ).bind(importId),
+    env.DB.prepare(
+      `INSERT INTO reference_catalog_history
+         (actor_user_id, actor_label, action, lines_before, lines_after, checksum_before, checksum_after, metadata_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      user.userId,
+      user.id,
+      action,
+      before.length,
+      rows.length,
+      checksumBefore,
+      checksumAfter,
+      JSON.stringify({ ...metadata, checksumBefore, checksumAfter }).slice(0, 2e3)
+    ),
+    env.DB.prepare(
+      `INSERT INTO audit_log
+         (id, actor_user_id, actor_label, action, resource, outcome, metadata_json)
+       VALUES (?, ?, ?, ?, 'reference_catalog', 'success', ?)`
+    ).bind(
+      crypto.randomUUID(),
+      user.userId,
+      user.id,
+      action === "restore" ? "references.restore" : "references.import",
+      JSON.stringify({ linesBefore: before.length, linesAfter: rows.length, ...metadata }).slice(0, 2e3)
+    ),
+    env.DB.prepare("DELETE FROM reference_catalog_staging WHERE import_id = ?").bind(importId)
+  ];
+  await env.DB.batch(finalBatch);
+  return { linesBefore: before.length, linesAfter: rows.length, checksumBefore, checksumAfter };
+}
+function referencesPayload(rows) {
+  return rows.map((row) => [row.reference || "", row.designation || "", row.type || ""]);
+}
+async function referencesApi(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const isWrite = path === "/api/references/import" || path === "/api/references/restore";
+  const isHistory = path === "/api/references/history";
+  let user;
+  if (isWrite || isHistory) {
+    const auth = await requireMaster(request, env);
+    if (auth.response) return auth.response;
+    user = auth.user;
+  } else {
+    user = await getSession(request, env);
+    if (!user) return jsonResponse({ error: "Authentication required." }, 401);
+  }
+  if (!(await referenceCatalogAvailable(env))) {
+    return jsonResponse({ error: "Reference catalog is not available. Apply migration 0010_reference_catalog.sql first." }, 503);
+  }
+  if (path === "/api/references") {
+    if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405);
+    const rows = await loadReferenceCatalog(env);
+    const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+    const limitParam = url.searchParams.get("limit");
+    const slice = limitParam === null ? rows.slice(offset) : rows.slice(offset, offset + Math.max(1, Math.min(REFERENCE_CATALOG_MAX_ROWS, Number(limitParam) || REFERENCE_CATALOG_MAX_ROWS)));
+    return jsonResponse({ ok: true, count: rows.length, checksum: await referenceChecksum(rows), references: referencesPayload(slice) });
+  }
+  if (path === "/api/references/search") {
+    if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405);
+    const query = String(url.searchParams.get("q") || "").trim();
+    const type = String(url.searchParams.get("type") || "").trim();
+    const limit = Math.max(1, Math.min(REFERENCE_CATALOG_SEARCH_LIMIT, Number(url.searchParams.get("limit")) || 50));
+    const conditions = [];
+    const bindings = [];
+    if (query) {
+      const normalized = normalizeReference(query);
+      const like = `%${escapeLikePattern(query)}%`;
+      const parts = ["reference LIKE ? ESCAPE '\\'", "designation LIKE ? ESCAPE '\\'"];
+      bindings.push(like, like);
+      if (normalized) {
+        parts.push("reference_normalized LIKE ? ESCAPE '\\'");
+        bindings.push(`%${escapeLikePattern(normalized)}%`);
+      }
+      conditions.push(`(${parts.join(" OR ")})`);
+    }
+    if (type) {
+      conditions.push("type LIKE ? ESCAPE '\\'");
+      bindings.push(`%${escapeLikePattern(type)}%`);
+    }
+    const where = conditions.length ? ` WHERE ${conditions.join(" AND ")}` : "";
+    bindings.push(limit);
+    const rows = await env.DB.prepare(
+      `SELECT reference, designation, type FROM reference_catalog${where} ORDER BY position_origin ASC, id ASC LIMIT ?`
+    ).bind(...bindings).all();
+    const references = referencesPayload((rows.results || []).map((row) => ({ reference: row.reference || "", designation: row.designation || "", type: row.type || "" })));
+    return jsonResponse({ ok: true, query, type: type || null, count: references.length, references });
+  }
+  if (path === "/api/references/lookup") {
+    if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405);
+    const raw = String(url.searchParams.get("reference") ?? url.searchParams.get("ref") ?? "").trim();
+    if (!raw) return jsonResponse({ error: "Query parameter 'reference' is required." }, 400);
+    const normalized = normalizeReference(raw);
+    const rows = await env.DB.prepare(
+      "SELECT reference, designation, type FROM reference_catalog WHERE reference_normalized = ? ORDER BY position_origin ASC, id ASC"
+    ).bind(normalized).all();
+    const matches = referencesPayload((rows.results || []).map((row) => ({ reference: row.reference || "", designation: row.designation || "", type: row.type || "" })));
+    return jsonResponse({ ok: true, reference: raw, normalized, found: matches.length > 0, count: matches.length, matches });
+  }
+  if (isHistory) {
+    if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405);
+    const limit = Math.max(1, Math.min(REFERENCE_CATALOG_SEARCH_LIMIT, Number(url.searchParams.get("limit")) || 100));
+    const action = String(url.searchParams.get("action") || "").trim();
+    const rows = action ?
+      await env.DB.prepare(
+        `SELECT id, actor_user_id, actor_label, action, lines_before, lines_after, checksum_before, checksum_after, metadata_json, created_at
+         FROM reference_catalog_history WHERE action = ? ORDER BY id DESC LIMIT ?`
+      ).bind(action, limit).all() :
+      await env.DB.prepare(
+        `SELECT id, actor_user_id, actor_label, action, lines_before, lines_after, checksum_before, checksum_after, metadata_json, created_at
+         FROM reference_catalog_history ORDER BY id DESC LIMIT ?`
+      ).bind(limit).all();
+    const history = (rows.results || []).map((row) => {
+      let metadata = {};
+      try {
+        metadata = JSON.parse(row.metadata_json || "{}");
+      } catch (error) {
+        metadata = { detail: "Invalid history metadata" };
+      }
+      return {
+        id: row.id,
+        actorUserId: row.actor_user_id,
+        actor: row.actor_label || "",
+        action: row.action,
+        linesBefore: Number(row.lines_before),
+        linesAfter: Number(row.lines_after),
+        checksumBefore: row.checksum_before,
+        checksumAfter: row.checksum_after,
+        metadata,
+        createdAt: row.created_at
+      };
+    });
+    return jsonResponse({ ok: true, count: history.length, history });
+  }
+  if (path === "/api/references/import") {
+    if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+    if (!sameOrigin(request)) return jsonResponse({ error: "Origin not allowed." }, 403);
+    const parsed = await readJson(request, 5 * 1024 * 1024);
+    if (parsed.error) return parsed.error;
+    const body = parsed.body;
+    if (body && !Array.isArray(body) && body.mode !== void 0 && body.mode !== "replace") {
+      return jsonResponse({ error: "Unsupported import mode. Only 'replace' is supported." }, 400);
+    }
+    const rawRows = Array.isArray(body) ? body : body && (body.rows ?? body.references ?? body.datas);
+    const rows = parseReferenceRows(rawRows);
+    if (!rows) return jsonResponse({ error: "Invalid reference rows. Expected [reference, designation, type] rows or {reference, designation, type} objects." }, 400);
+    if (!rows.length && !(body && body.allowEmpty === true)) {
+      return jsonResponse({ error: "Refusing to replace the reference catalog with an empty row set without allowEmpty." }, 400);
+    }
+    const metadata = { source: body && typeof body.source === "string" && body.source ? body.source.slice(0, 120) : "api" };
+    const result = await replaceReferenceCatalog(env, user, "import", rows, metadata);
+    return jsonResponse({ ok: true, action: "import", ...result });
+  }
+  if (path === "/api/references/restore") {
+    if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+    if (!sameOrigin(request)) return jsonResponse({ error: "Origin not allowed." }, 403);
+    let body = {};
+    if (Number(request.headers.get("content-length") || 0) > 0) {
+      const parsed = await readJson(request, 5 * 1024 * 1024);
+      if (parsed.error) return parsed.error;
+      body = parsed.body || {};
+    }
+    const explicit = Array.isArray(body) ? body : body.rows ?? body.references ?? body.datas;
+    let rows;
+    let metadata;
+    if (explicit !== void 0 && explicit !== null) {
+      rows = parseReferenceRows(explicit);
+      if (!rows) return jsonResponse({ error: "Invalid reference rows. Expected [reference, designation, type] rows or {reference, designation, type} objects." }, 400);
+      metadata = { source: body && typeof body.source === "string" && body.source ? body.source.slice(0, 120) : "request" };
+    } else {
+      const stateRow = await env.DB.prepare(
+        "SELECT revision, state_json FROM app_state WHERE id = 'main'"
+      ).first();
+      if (!stateRow) return jsonResponse({ error: "Application data is not initialized." }, 503);
+      const state = readStoredAppState(stateRow);
+      rows = parseReferenceRows(state.shared.datas || []);
+      if (!rows || !rows.length) return jsonResponse({ error: "No legacy DATAS references found in app_state.shared.datas to restore." }, 409);
+      metadata = { source: "app_state.shared.datas", revision: Number(stateRow.revision) };
+    }
+    if (!rows.length && !(body && body.allowEmpty === true)) {
+      return jsonResponse({ error: "Refusing to replace the reference catalog with an empty row set without allowEmpty." }, 400);
+    }
+    const result = await replaceReferenceCatalog(env, user, "restore", rows, metadata);
+    return jsonResponse({ ok: true, action: "restore", ...result });
+  }
+  return jsonResponse({ error: "Not found." }, 404);
+}
 async function appDataApi(request, env) {
   const user = await getSession(request, env);
   if (!user) return jsonResponse({ error: "Authentication required." }, 401);
@@ -1160,6 +1652,9 @@ async function appDataApi(request, env) {
         return jsonResponse({ error: `The ${key} data changed in another session. Reload before saving.` }, 409);
       }
       if (JSON.stringify(currentValue) === JSON.stringify(nextValue)) continue;
+      if (key === "datas") {
+        return jsonResponse({ error: "The DATAS reference catalog can no longer be modified through /api/data. Use the master-only /api/references/import or /api/references/restore endpoints." }, 403);
+      }
       if (user.permissions.editValidatedRows !== true) {
         const blocked = key === "logi" && allowedTransferRows ? hasValidatedRowChangesExcept(state.rowLocks, key, currentValue, nextValue, user, allowedTransferRows) : hasValidatedRowChanges(state.rowLocks, key, currentValue, nextValue, user);
         if (blocked) return jsonResponse({ error: "Permission to modify validated rows is required." }, 403);
@@ -1287,9 +1782,9 @@ function getValidationRows(state, user, section, scope) {
     if (scope !== "shared") return null;
     return (state.shared.rebut || []).map((item) => item.row);
   }
-  if (section === "mois" || section === "datas") {
+  if (section === "mois") {
     if (scope !== "shared") return null;
-    return state.shared[section] || [];
+    return state.shared.mois || [];
   }
   if (section === "logi" && LOGI_LOCATION_IDS.has(scope)) {
     return state.shared.logi && state.shared.logi.stock && state.shared.logi.stock[scope] || [];
@@ -1322,8 +1817,17 @@ async function rowValidationApi(request, env) {
     ).first();
     if (!row) return jsonResponse({ error: "Application data is not initialized." }, 503);
     const state = readStoredAppState(row);
-    const rows = getValidationRows(state, user, body.section, body.scope);
-    if (!rows || body.index >= rows.length || JSON.stringify(rows[body.index]) !== JSON.stringify(body.row)) {
+    let selectedRow;
+    if (body.section === "datas") {
+      const catalogRow = await env.DB.prepare(
+        "SELECT reference, designation, type FROM reference_catalog WHERE position_origin = ?"
+      ).bind(body.index).first();
+      selectedRow = catalogRow ? [catalogRow.reference || "", catalogRow.designation || "", catalogRow.type || ""] : null;
+    } else {
+      const rows = getValidationRows(state, user, body.section, body.scope);
+      selectedRow = rows && rows[body.index];
+    }
+    if (!selectedRow || JSON.stringify(selectedRow) !== JSON.stringify(body.row)) {
       return jsonResponse({ error: "The selected row changed. Reload before validating it." }, 409);
     }
     const existingIndex = state.rowLocks.findIndex(
@@ -1517,6 +2021,7 @@ async function route(request, env) {
   if (url.pathname === "/api/data/revision") return dataRevisionApi(request, env);
   if (url.pathname === "/api/data/row-validation") return rowValidationApi(request, env);
   if (url.pathname === "/api/data/monthly-synthesis") return monthlySynthesisApi(request, env);
+  if (url.pathname === "/api/references" || url.pathname.startsWith("/api/references/")) return referencesApi(request, env);
   if (url.pathname === "/api/recovery/verify") return verifyRecoveryPin(request, env);
   if (url.pathname === "/api/auth/bootstrap") return bootstrapManager(request, env);
   if (url.pathname === "/api/auth/login") return login(request, env);
@@ -1538,6 +2043,7 @@ async function route(request, env) {
     return updateUser(request, env, loginName);
   }
   if (url.pathname === "/api/audit") return auditApi(request, env);
+  if (url.pathname === "/api/audit/event") return auditEventApi(request, env);
   if (url.pathname === "/api/audit/export") return auditExportApi(request, env);
   if (url.pathname === "/api/authorize") return authorize(request, env);
   return jsonResponse({ error: "Not found." }, 404);

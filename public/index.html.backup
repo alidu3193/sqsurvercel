@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revalorisation Management — Interface PC & Mobile</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233F6A7F'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='26' font-weight='800' text-anchor='middle' fill='%23fff'%3ESQ%3C/text%3E%3C/svg%3E">
+
+    <meta name="theme-color" content="#3F6A7F">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Revalorisation">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style id="sq-design-system">
@@ -5754,9 +5762,25 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
 
 
 </style>
+
+<style id="pwa-connection-style">
+#pwaConnectionNotice {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 20000;
+    padding: 10px 14px;
+    background: #8b3434;
+    color: #fff;
+    text-align: center;
+    font: 600 13px/1.4 system-ui, sans-serif;
+    box-shadow: 0 2px 12px rgba(0,0,0,.18);
+}
+#pwaConnectionNotice[hidden] { display: none !important; }
+</style>
 </head>
 
 <body>
+    <div id="pwaConnectionNotice" role="status" aria-live="polite" hidden>Connexion Internet indisponible. Revalorisation Management nécessite une connexion pour accéder aux données et enregistrer les opérations.</div>
     <div id="loginScreen" role="dialog" aria-label="Connexion">
         <div class="lg-card">
             <span class="brand-mark">SQ</span>
@@ -6193,7 +6217,7 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
         }
         function serverStatePayload() {
             const shared = {}, personal = {};
-            const hasPage = page => isManager() || ME.pages.includes(page);
+            const hasPage = page => isMaster() || (ME.pages || []).includes(page);
             if (hasPage('triret')) personal.triret = S.triret;
             if (hasPage('faux')) personal.faux = S.faux;
             if (hasPage('rebut')) shared.rebut = S.rebut.map(row => {
@@ -6274,12 +6298,14 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
         }
         setInterval(syncServerData, 10000);
         async function refreshServerAdminData() {
-            if (!SERVER_AUTH_MODE || !isMaster()) return;
-            const [users, events] = await Promise.all([
-                serverApi('/api/users'),
-                serverApi('/api/audit?limit=300&offset=0')
-            ]);
-            AUTH = {accounts: users.users};
+            if (!SERVER_AUTH_MODE || !isManager()) return;
+            const tasks = [serverApi('/api/audit?limit=300&offset=0')];
+            const canViewAllOperators = isMaster() || canPermission('viewAllOperators');
+            if (canViewAllOperators) tasks.unshift(serverApi('/api/users'));
+            else AUTH = {accounts: []};
+            const results = await Promise.all(tasks);
+            if (canViewAllOperators) AUTH = {accounts: results.shift().users};
+            const events = results[0];
             SERVER_AUDIT = events.events;
             SERVER_AUDIT_HAS_MORE = events.hasMore;
         }
@@ -6326,6 +6352,25 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
                 return [];
             }
         }
+        function auditActionLabel(action) {
+            const labels = {
+                'session.operator_created': 'Opérateur créé',
+                'session.manager_created': 'Manager créé',
+                'session.deleted': 'Session supprimée',
+                'session.disabled': 'Session désactivée',
+                'session.enabled': 'Session réactivée',
+                'session.role_promoted': 'Promotion au rang Manager',
+                'session.role_demoted': 'Rétrogradation au rang Opérateur',
+                'session.passcode_reset': 'Passcode réinitialisé',
+                'session.name_changed': 'Nom de session modifié',
+                'session.updated': 'Session mise à jour',
+                'permission.granted': 'Permission attribuée',
+                'permission.revoked': 'Permission retirée',
+                'page_permission.granted': 'Accès à une page accordé',
+                'page_permission.revoked': 'Accès à une page retiré'
+            };
+            return labels[action] || action;
+        }
         function auditLog(action, detail = '', actor = ME ? ME.id : 'non connecté') {
             const section = String(tab || 'app').split(':')[0].toLowerCase();
             if (section === 'triret') return;
@@ -6354,7 +6399,7 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
                 alert('Impossible d’enregistrer cet événement dans le journal local. Vérifiez l’espace de stockage du navigateur.');
             }
         }
-        const canPermission = key => !!ME && (isManagerRole(ME.role) || !!(ME.permissions && ME.permissions[key] === true));
+        const canPermission = key => !!ME && (ME.role === 'master' || (ME.role === 'manager' && !ME.permissions) || !!(ME.permissions && ME.permissions[key] === true));
         const canDeleteRows = section => section === 'triret' || canPermission('deleteRows');
         const canExportShared = () => canPermission('exportData');
         const findAcc = id => AUTH.accounts.find(a => a.id.toLowerCase() === String(id || '').toLowerCase());
@@ -6373,9 +6418,9 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
         if (!SERVER_AUTH_MODE) try {localStorage.removeItem(SESS_KEY); const a = findAcc(sessionStorage.getItem(SESS_KEY)); if (a && a.active !== false) ME = a} catch { }
         const isManagerRole = role => role === 'manager' || role === 'master';
         const isManager = () => !!ME && isManagerRole(ME.role);
-        const isMaster = isManager;
+        const isMaster = () => !!ME && ME.role === 'master';
         const canTab = t => {
-            if (!ME) return false; if (isManager()) return true; if (t === 'sess') return false;
+            if (!ME) return false; if (isMaster()) return true; if (t === 'sess') return isManager();
             return (ME.pages || []).includes(String(t).indexOf('logi:') === 0 ? 'logi' : t);
         };
         function firstTab() {
@@ -6421,7 +6466,7 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
                     ME = result.user; SERVER_SETUP_REQUIRED = false; SERVER_AUTH_ERROR = '';
                     AUTH = {accounts: []};
                     await loadServerData();
-                    if (isMaster()) await refreshServerAdminData();
+                    if (isManager()) await refreshServerAdminData();
                     tab = 'dash'; render();
                 } catch (error) {
                     console.error('Création du compte manager impossible.', error);
@@ -6520,7 +6565,7 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
                     const result = await serverApi('/api/auth/login', {method: 'POST', body: {login: id, password}});
                     ME = result.user; SERVER_SETUP_REQUIRED = false; SERVER_AUTH_ERROR = ''; AUTH = {accounts: []};
                     await loadServerData();
-                    if (isMaster()) await refreshServerAdminData();
+                    if (isManager()) await refreshServerAdminData();
                     msg(''); $('#lgId').value = ''; $('#lgPw').value = '';
                     tab = 'dash'; if (!canTab(tab)) tab = firstTab();
                     if (document.activeElement) document.activeElement.blur();
@@ -6576,7 +6621,9 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
             ['deleteRows', '🗑', 'Supprimer des lignes', 'Dans tous les tableaux sauf Tri / Retouche'],
             ['exportData', '⬇', 'Exporter en Excel', 'Rebut, Synthèse mensuelle et Logistique'],
             ['editValidatedRows', '✏️', 'Corriger les lignes validées', 'Modifier une ligne déjà validée'],
-            ['transferStock', '🔁', 'Transférer du stock', 'Entre emplacements logistiques']
+            ['transferStock', '🔁', 'Transférer du stock', 'Entre emplacements logistiques'],
+            ['createOperators', '＋', 'Créer des sessions opérateur', 'Autorise la création de nouveaux comptes opérateur'],
+            ['viewAllOperators', '◉', 'Consulter tous les opérateurs', 'Autorise l’affichage de tous les comptes opérateur, même créés par d’autres Managers']
         ];
         const SS_PRESETS = [
             ['atelier', 'Atelier', 'Saisie : Tri / Retouche, Rebut, Réf. fausses', ['triret', 'rebut', 'faux'], []],
@@ -6589,15 +6636,17 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
         const ssPageLabel = k => (PAGES.find(p => p[0] === k) || [k, k])[1];
         const ssPermsFull = (src = {}) => Object.fromEntries(SS_ACTIONS.map(a => [a[0], !!(src && src[a[0]] === true)]));
         const ssRank = role => role === 'master' ? 0 : isManagerRole(role) ? 1 : 2;
-        function ssRightsHtml(pageAttrs, permAttrs, pages, perms) {
+        function ssRightsHtml(pageAttrs, permAttrs, pages, perms, includeManagerPermissions = false, hideManagerPermissionByDefault = false) {
             const groups = SS_PAGE_GROUPS.map(([title, keys]) => `<div class="ss-grp"><div class="ss-grp-t">${title}</div>${keys.map(k => `<label class="ss-opt"><input type="checkbox" ${pageAttrs(k)} ${pages.includes(k) ? 'checked' : ''}><span>${esc(ssPageLabel(k))}</span></label>`).join('')}</div>`).join('');
-            const actions = SS_ACTIONS.map(([k, icon, label, hint]) => `<label class="ss-opt"><input type="checkbox" ${permAttrs(k)} ${perms[k] === true ? 'checked' : ''}><span>${icon} ${label}<small>${hint}</small></span></label>`).join('');
+            const managerOnlyPermissions = ['createOperators', 'viewAllOperators'];
+            const actions = SS_ACTIONS.filter(([k]) => includeManagerPermissions || !managerOnlyPermissions.includes(k)).map(([k, icon, label, hint]) => `<label class="ss-opt"${managerOnlyPermissions.includes(k) && hideManagerPermissionByDefault ? ' data-manager-only style="display:none"' : ''}><input type="checkbox" ${permAttrs(k)} ${perms[k] === true ? 'checked' : ''}><span>${icon} ${label}<small>${hint}</small></span></label>`).join('');
             return `<div class="ss-rt"><div class="ss-rt-h">Pages accessibles</div><div class="ss-grps">${groups}</div><div class="ss-rt-h">Actions autorisées</div><div class="ss-acts">${actions}</div></div>`;
         }
         const ssPresetChips = fn => SS_PRESETS.map(p => `<button type="button" class="ss-chip" title="${esc(p[2])}" onclick="${fn(p[0])}">${p[1]}</button>`).join('');
         function ssFiltered() {
             const q = ssQuery.trim().toLowerCase();
             return AUTH.accounts.filter(a => {
+                if (ME && ME.role !== 'master' && a.role !== 'operator') return false;
                 if (ssFilter === 'manager' && !isManagerRole(a.role)) return false;
                 if (ssFilter === 'operator' && a.role !== 'operator') return false;
                 if (ssFilter === 'off' && a.active !== false) return false;
@@ -6612,19 +6661,17 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
             const roleLabel = a.role === 'master' ? 'Responsable Générale' : isManagerRole(a.role) ? 'Manager' : 'Opérateur';
             const initial = esc(String(a.name || a.id).trim().charAt(0).toUpperCase());
             let body;
-            if (!isOp) {
-                body = a.role === 'master'
-                    ? '<div class="ss-sub">Responsable Générale : accès complet et gestion des comptes Manager et Opérateur.</div>'
-                    : '<div class="ss-sub">Accès à toutes les pages et à toutes les actions, ainsi qu’au journal. Peut gérer les Opérateurs, mais pas le compte Master ni les autres Managers.</div>';
+            if (a.role === 'master') {
+                body = '<div class="ss-sub">Master : accès complet. Son rôle et ses permissions ne peuvent pas être modifiés depuis cette liste.</div>';
             } else {
                 const pages = (a.pages || []).map(k => `<span class="ss-pill">${esc(ssPageLabel(k))}</span>`).join('') || '<span class="ss-pill off">Aucune page</span>';
                 const acts = SS_ACTIONS.filter(x => a.permissions && a.permissions[x[0]] === true).map(x => `<span class="ss-pill act">${x[1]} ${x[2]}</span>`).join('');
                 body = `<div class="ss-sum">${pages}${acts}</div>` + (open
-                    ? `<div class="ss-edit"><div class="ss-rt-h">Appliquer un profil</div><div class="ss-chips">${ssPresetChips(k => `ssPresetApply('${a.id}','${k}')`)}</div>${ssRightsHtml(k => `data-ssp="${a.id}" data-k="${k}"`, k => `data-sperm="${a.id}" data-k="${k}"`, a.pages || [], a.permissions || {})}</div>`
+                    ? `<div class="ss-edit"><div class="ss-rt-h">${a.role === 'manager' ? 'Permissions du Manager (Master uniquement)' : 'Droits de l’opérateur'}</div>${a.role === 'operator' ? `<div class="ss-chips">${ssPresetChips(k => `ssPresetApply('${a.id}','${k}')`)}</div>` : ''}${ssRightsHtml(k => `data-ssp="${a.id}" data-k="${k}"`, k => `data-sperm="${a.id}" data-k="${k}"`, a.pages || [], a.permissions || {}, a.role === 'manager')}</div>`
                     : '');
             }
             return `<div class="ss-card${a.active === false ? ' is-off' : ''}"><div class="ss-top"><div class="ss-id"><span class="ss-avatar">${initial}</span><div><b>${esc(a.id)}</b><span class="ss-badge ${a.role}">${roleLabel}</span>${a.active === false ? '<span class="ss-badge off">Désactivée</span>' : ''}${own ? '<span class="ss-badge">vous</span>' : ''}<div class="ss-sub">${esc(a.name || '')}</div></div></div>
-<div class="ss-act">${isOp ? `<button class="ss-btn" onclick="ssToggleOpen('${a.id}')">${open ? '▴ Masquer les droits' : '⚙ Modifier les droits'}</button>` : ''}${canChange ? `<button class="ss-btn" onclick="ssPw('${a.id}')">🔑 Passcode</button>` : ''}${canMod ? `<button class="ss-btn" onclick="ssToggle('${a.id}')">${a.active === false ? '▶ Réactiver' : '⏸ Désactiver'}</button><button class="ss-btn dng" onclick="ssDel('${a.id}')">🗑 Supprimer</button>` : ''}</div></div>${body}</div>`;
+<div class="ss-act">${a.role !== 'master' && (ME.role === 'master' || isOp) ? `<button class="ss-btn" onclick="ssToggleOpen('${a.id}')">${open ? '▴ Masquer les droits' : (a.role === 'manager' ? '⚙ Permissions Manager' : '⚙ Modifier les droits')}</button>` : ''}${ME.role === 'master' && a.role !== 'master' ? `<button class="ss-btn" onclick="ssRoleToggle('${a.id}')">${a.role === 'manager' ? 'Rétrograder en opérateur' : 'Promouvoir en Manager'}</button>` : ''}${canChange ? `<button class="ss-btn" onclick="ssPw('${a.id}')">🔑 Passcode</button>` : ''}${canMod ? `<button class="ss-btn" onclick="ssToggle('${a.id}')">${a.active === false ? '▶ Réactiver' : '⏸ Désactiver'}</button><button class="ss-btn dng" onclick="ssDel('${a.id}')">🗑 Supprimer</button>` : ''}</div></div>${body}</div>`;
         }
         function ssListHtml() {
             const list = ssFiltered();
@@ -6637,18 +6684,21 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
         function ssToggleCreate() {ssCreateOpen = !ssCreateOpen; render()}
         function ssRoleChange() {
             const mgr = $('#ssRole').value === 'manager';
-            $('#ssRights').style.display = mgr ? 'none' : '';
+            $('#ssRights').style.display = '';
             $('#ssMgrHint').style.display = mgr ? '' : 'none';
+            document.querySelectorAll('[data-manager-only]').forEach(el => {el.style.display = mgr ? '' : 'none'; if (!mgr) {const input = el.querySelector('input'); if (input) input.checked = false;}});
         }
         function ssPresetNew(key) {
             const p = SS_PRESETS.find(x => x[0] === key); if (!p) return;
+            const managerOnlyPermissions = ['createOperators', 'viewAllOperators'];
             document.querySelectorAll('.ss-np').forEach(c => {c.checked = p[3].includes(c.dataset.k)});
-            document.querySelectorAll('.ss-nperm').forEach(c => {c.checked = p[4].includes(c.dataset.k)});
+            document.querySelectorAll('.ss-nperm').forEach(c => {c.checked = p[4].includes(c.dataset.k) && ($('#ssRole').value === 'manager' || !managerOnlyPermissions.includes(c.dataset.k))});
         }
         async function ssPresetApply(id, key) {
-            const a = findAcc(id), p = SS_PRESETS.find(x => x[0] === key); if (!a || !p || isManagerRole(a.role)) return;
+            const a = findAcc(id), p = SS_PRESETS.find(x => x[0] === key); if (!a || !p || (a.role === 'manager' && ME.role !== 'master')) return;
             if (!await uiConfirm('Appliquer le profil « ' + p[1] + ' » à « ' + a.id + ' » ?\nSes pages et actions actuelles seront remplacées.', {title: 'Appliquer un profil', okLabel: 'Appliquer'})) return;
-            const pages = [...p[3]], permissions = ssPermsFull(Object.fromEntries(p[4].map(k => [k, true])));
+            const pages = [...p[3]], managerOnlyPermissions = ['createOperators', 'viewAllOperators'];
+            const permissions = ssPermsFull(Object.fromEntries(p[4].filter(k => a.role === 'manager' || !managerOnlyPermissions.includes(k)).map(k => [k, true])));
             if (SERVER_AUTH_MODE) {
                 try {await serverApi('/api/users/' + encodeURIComponent(id), {method: 'PATCH', body: {pages, permissions}}); await refreshServerAdminData(); render()}
                 catch (error) {console.error('Application du profil impossible.', error); alert(error.message)}
@@ -6657,43 +6707,51 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
             a.pages = pages; a.permissions = permissions; authSave(AUTH); auditLog('Profil de droits appliqué', `${id} · ${p[1]}`); render();
         }
         function sessView() {
+            const canViewAllOperators = ME.role === 'master' || canPermission('viewAllOperators');
             const accs = AUTH.accounts;
             const canCreateManager = ME.role === 'master';
-            const audit = auditEntries().map(e => `<tr><td><code>${esc(e.id || '—')}</code></td><td>${esc(new Date(e.at).toLocaleString('fr-FR'))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td class="ss-audit-detail">${esc(e.detail || '')}</td></tr>`).join('');
+            const canCreateOperator = ME.role === 'master' || canPermission('createOperators');
+            const audit = auditEntries().map(e => `<tr><td><code>${esc(e.id || '—')}</code></td><td>${esc(new Date(e.at).toLocaleString('fr-FR'))}</td><td>${esc(e.actor)}</td><td>${esc(auditActionLabel(e.action))}</td><td class="ss-audit-detail">${esc(e.detail || '')}</td></tr>`).join('');
             const created = lastCreated ? `<div class="ss-created"><b>✔ Session ${lastCreated.upd ? 'mise à jour' : 'créée'}</b> — à remettre à l’opérateur :<br><br>ID : <code>${esc(lastCreated.id)}</code> &nbsp; Passcode : <code>${esc(lastCreated.pw)}</code><br><span class="ss-sub">Le passcode est haché côté serveur et ne pourra plus être relu.</span><br><br><button class="ss-btn" onclick="ssCopy('ID : ${esc(lastCreated.id)}\\nPasscode : ${esc(lastCreated.pw)}')">📋 Copier</button> <button class="ss-btn pri" onclick="lastCreated=null;render()">OK, c’est remis</button></div>` : '';
             const warn = !SERVER_AUTH_MODE && ME.def ? `<div class="ss-warn">⚠ Le passcode manager est encore celui par défaut. Cliquez sur « 🔑 Passcode » sur la ligne <b>${esc(ME.id)}</b> ci-dessous.</div>` : '';
             const nActive = accs.filter(a => a.active !== false).length, nOff = accs.length - nActive;
             const nMgr = accs.filter(a => isManagerRole(a.role)).length, nOp = accs.length - nMgr;
-            const filters = [['all', 'Tous', accs.length], ['operator', 'Opérateurs', nOp], ['manager', 'Managers', nMgr], ['off', 'Désactivées', nOff]]
-                .map(([k, l, n]) => `<button type="button" class="ss-chip${ssFilter === k ? ' on' : ''}" onclick="ssSetFilter('${k}')">${l} <span class="ss-n">${n}</span></button>`).join('');
-            const createPanel = ssCreateOpen ? `<div class="ss-box"><h3>Nouvelle session</h3>
+            const filterItems = ME.role === 'master'
+                ? [['all', 'Tous', accs.length], ['operator', 'Opérateurs', nOp], ['manager', 'Managers', nMgr], ['off', 'Désactivées', nOff]]
+                : [['all', 'Tous les opérateurs', nOp], ['off', 'Désactivés', nOff]];
+            const filters = filterItems.map(([k, l, n]) => `<button type="button" class="ss-chip${ssFilter === k ? ' on' : ''}" onclick="ssSetFilter('${k}')">${l} <span class="ss-n">${n}</span></button>`).join('');
+            const createPanel = ssCreateOpen && canCreateOperator ? `<div class="ss-box"><h3>Nouvelle session</h3>
 <div class="ss-form">
 <label>ID (connexion)<input id="ssId" maxlength="20" autocomplete="off" autocapitalize="off" placeholder="ex : op1"></label>
 <label>Nom affiché (facultatif)<input id="ssName" maxlength="30" autocomplete="off" placeholder="ex : Ahmed – ligne 2"></label>
 <label>Passcode<span class="ss-pwrow"><input id="ssPw" type="password" autocomplete="new-password" placeholder="${SERVER_AUTH_MODE ? '12 caractères minimum' : '4 caractères minimum'}"><button type="button" class="ss-btn" onclick="$('#ssPw').value=ssGen()">🎲 Générer</button></span></label>
-<label>Rôle<select id="ssRole" onchange="ssRoleChange()"><option value="operator">Opérateur</option>${canCreateManager ? '<option value="manager">Manager (accès complet)</option>' : ''}</select></label>
+<label>Rôle<select id="ssRole" onchange="ssRoleChange()"><option value="operator">Opérateur</option>${canCreateManager ? '<option value="manager">Manager (permissions configurables)</option>' : ''}</select></label>
 </div>
 <div id="ssRights"><div class="ss-rt-h" style="margin-top:16px">Profil de départ</div><div class="ss-chips">${ssPresetChips(k => `ssPresetNew('${k}')`)}</div>
-${ssRightsHtml(k => `class="ss-np" data-k="${k}"`, k => `class="ss-nperm" data-k="${k}"`, OP_PAGES, {})}</div>
-<div id="ssMgrHint" class="ss-sub" style="display:none;margin-top:14px">Un Manager a accès à toutes les pages et à toutes les actions ; il n’y a rien à configurer.</div>
+${ssRightsHtml(k => `class="ss-np" data-k="${k}"`, k => `class="ss-nperm" data-k="${k}"`, OP_PAGES, {}, true, true)}</div>
+<div id="ssMgrHint" class="ss-sub" style="display:none;margin-top:14px">Les permissions cochées seront celles du Manager. Seul le Master pourra ensuite les modifier.</div>
 <div class="ss-go"><button class="ss-btn pri" onclick="ssCreate()">＋ Créer la session</button> <button class="ss-btn" onclick="ssToggleCreate()">Annuler</button></div>
-<div class="ss-sub" style="margin-top:10px">Un Manager peut administrer les Opérateurs et consulter l’audit ; il ne peut pas gérer le compte Master ni créer d’autres Managers.</div></div>` : '';
-            return `<div class="tb-head"><div><h2>Sessions</h2><span class="tb-count">${accs.length} compte(s) · ${nActive} actif(s)${nOff ? ' · ' + nOff + ' désactivé(s)' : ''}</span></div><div class="ss-act"><button class="ss-btn pri" onclick="ssToggleCreate()">${ssCreateOpen ? '✕ Fermer' : '＋ Nouvelle session'}</button></div></div>${warn}${created}${createPanel}
-<div class="ss-tools"><input type="search" class="ss-search" placeholder="Rechercher un ID ou un nom…" value="${esc(ssQuery)}" oninput="ssSetQuery(this.value)" autocomplete="off"><div class="ss-chips">${filters}</div></div>
-<div id="ssList">${ssListHtml()}</div>
+<div class="ss-sub" style="margin-top:10px">Un Manager peut administrer les sessions Opérateur et consulter le journal. Ses pages et actions dépendent des permissions accordées par le Master.</div></div>` : '';
+            const accountSummary = canViewAllOperators ? `${accs.length} compte(s) · ${nActive} actif(s)${nOff ? ' · ' + nOff + ' désactivé(s)' : ''}` : 'Consultation de la liste des opérateurs désactivée';
+            const listSection = canViewAllOperators
+                ? `<div class="ss-tools"><input type="search" class="ss-search" placeholder="Rechercher un ID ou un nom…" value="${esc(ssQuery)}" oninput="ssSetQuery(this.value)" autocomplete="off"><div class="ss-chips">${filters}</div></div><div id="ssList">${ssListHtml()}</div>`
+                : `<div class="ss-empty" style="margin-top:12px">Le Master n’a pas activé la permission « Consulter tous les opérateurs » pour cette session. Vous pouvez créer des sessions opérateur si la permission de création est activée.</div>`;
+            return `<div class="tb-head"><div><h2>Sessions</h2><span class="tb-count">${accountSummary}</span></div><div class="ss-act">${canCreateOperator ? `<button class="ss-btn pri" onclick="ssToggleCreate()">${ssCreateOpen ? '✕ Fermer' : '＋ Nouvelle session'}</button>` : ''}</div></div>${warn}${created}${createPanel}
+${listSection}
 ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gérés par le serveur Cloudflare.</div>' : '<div class="tb-bar" style="margin-top:6px"><div class="tb-group"><span class="ss-sub">Les sessions sont enregistrées sur cet appareil. Pour les copier sur un autre appareil :</span><button class="ss-btn" onclick="ssExport()">⬇ Exporter les sessions</button><button class="ss-btn" onclick="ssPickFile()">⬆ Importer des sessions</button><input id="fSess" type="file" accept=".json" hidden onchange="ssImport(this)"></div></div>'}
-<section class="ss-box" style="margin-top:16px"><div class="tb-head"><div><h3>Journal des événements</h3><span class="ss-sub">${SERVER_AUTH_MODE ? 'Journal central serveur' : 'Journal local à cet appareil'} — ${auditEntries().length} événement(s) affiché(s)${SERVER_AUTH_MODE && SERVER_AUDIT_HAS_MORE ? ' · d’autres événements sont disponibles' : ''}.</span></div><div class="ss-act">${SERVER_AUTH_MODE ? '<button class="ss-btn" onclick="refreshAuditView()">↻ Actualiser</button>' : ''}${SERVER_AUTH_MODE && SERVER_AUDIT_HAS_MORE ? `<button class="ss-btn" onclick="loadMoreAudit()"${SERVER_AUDIT_LOADING ? ' disabled' : ''}>${SERVER_AUDIT_LOADING ? 'Chargement…' : 'Charger les événements précédents'}</button>` : ''}<button class="ss-btn" onclick="exportAuditLog()">⬇ Exporter le journal CSV</button></div></div><div class="wrap"><table class="ss-audit"><thead><tr><th>ID événement</th><th>Date et heure</th><th>Session</th><th>Événement</th><th>Détails</th></tr></thead><tbody>${audit || '<tr><td colspan="5">Aucun événement enregistré.</td></tr>'}</tbody></table></div></section>`;
+<section class="ss-box" style="margin-top:16px"><div class="tb-head"><div><h3>Journal des événements</h3><span class="ss-sub">${SERVER_AUTH_MODE ? 'Journal central serveur' : 'Journal local à cet appareil'} — ${auditEntries().length} événement(s) affiché(s)${SERVER_AUTH_MODE && SERVER_AUDIT_HAS_MORE ? ' · d’autres événements sont disponibles' : ''}.</span></div><div class="ss-act">${SERVER_AUTH_MODE ? '<button class="ss-btn" onclick="refreshAuditView()">↻ Actualiser</button>' : ''}${SERVER_AUTH_MODE && SERVER_AUDIT_HAS_MORE ? `<button class="ss-btn" onclick="loadMoreAudit()"${SERVER_AUDIT_LOADING ? ' disabled' : ''}>${SERVER_AUDIT_LOADING ? 'Chargement…' : 'Charger les événements précédents'}</button>` : ''}<button class="ss-btn" onclick="exportAuditLog()">⬇ Exporter le journal CSV</button></div></div><div class="wrap"><table class="ss-audit"><thead><tr><th>ID événement</th><th>Date et heure</th><th>Auteur (session)</th><th>Événement</th><th>Détails</th></tr></thead><tbody>${audit || '<tr><td colspan="5">Aucun événement enregistré.</td></tr>'}</tbody></table></div></section>`;
         }
         async function ssCreate() {
             const id = $('#ssId').value.trim(), name = $('#ssName').value.trim(), pw = $('#ssPw').value, role = $('#ssRole').value;
-            if (role === 'manager' && ME.role !== 'master') return alert('Seul le compte Master existant peut créer un compte Manager.');
+            if (role === 'manager' && ME.role !== 'master') return alert('Seul le compte Master peut créer ou promouvoir un Manager.');
             if (!/^[A-Za-z0-9._-]{3,20}$/.test(id)) return alert('ID invalide : 3 à 20 caractères (lettres, chiffres, point, tiret, souligné), sans espace.');
             if (findAcc(id)) return alert('Cet ID existe déjà.');
             const minPasscodeLength = SERVER_AUTH_MODE ? 12 : 4;
             if (pw.length < minPasscodeLength) return alert(`Passcode trop court (${minPasscodeLength} caractères minimum). Vous pouvez utiliser « 🎲 Générer ».`);
-            const pages = isManagerRole(role) ? PAGES.map(p => p[0]) : [...document.querySelectorAll('.ss-np')].filter(c => c.checked).map(c => c.dataset.k);
-            if (role === 'operator' && !pages.length) return alert('Cochez au moins une page pour cet opérateur.');
-            const permissions = isManagerRole(role) ? {} : ssPermsFull(Object.fromEntries([...document.querySelectorAll('.ss-nperm')].map(c => [c.dataset.k, c.checked])));
+            const pages = [...document.querySelectorAll('.ss-np')].filter(c => c.checked).map(c => c.dataset.k);
+            if (!pages.length) return alert('Cochez au moins une page pour cette session.');
+            if (role === 'operator' && ME.role !== 'master' && !canPermission('createOperators')) return alert('La création de sessions opérateur n’est pas autorisée pour cette session.');
+            const permissions = ssPermsFull(Object.fromEntries([...document.querySelectorAll('.ss-nperm')].map(c => [c.dataset.k, c.checked])));
             if (SERVER_AUTH_MODE) {
                 try {
                     await serverApi('/api/users', {method: 'POST', body: {login: id, name, password: pw, role, pages, permissions}});
@@ -6707,6 +6765,21 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
             }
             const salt = newSalt(); AUTH.accounts.push({id, name, role, salt, hash: hashPw(id, pw, salt), pages, permissions, active: true, created: Date.now()});
             authSave(AUTH); auditLog('Session créée', `${id} · rôle ${role}`); lastCreated = {id, pw}; ssCreateOpen = false; render();
+        }
+        async function ssRoleToggle(id) {
+            if (ME.role !== 'master') return alert('Action réservée au Master.');
+            const a = findAcc(id); if (!a || a.role === 'master') return;
+            const nextRole = a.role === 'manager' ? 'operator' : 'manager';
+            const question = nextRole === 'manager'
+                ? `Promouvoir « ${a.id} » au rang de Manager ? Ses permissions actuelles seront conservées et pourront être ajustées ensuite.`
+                : `Rétrograder « ${a.id} » au rang d’Opérateur ?`;
+            if (!await uiConfirm(question, {title: 'Modifier le rôle', okLabel: nextRole === 'manager' ? 'Promouvoir' : 'Rétrograder'})) return;
+            if (SERVER_AUTH_MODE) {
+                try { await serverApi('/api/users/' + encodeURIComponent(id), {method: 'PATCH', body: {role: nextRole}}); await refreshServerAdminData(); render(); }
+                catch (error) { console.error('Modification du rôle impossible.', error); alert(error.message); }
+                return;
+            }
+            a.role = nextRole; if (nextRole === 'operator' && a.permissions) a.permissions.createOperators = false; authSave(AUTH); auditLog(nextRole === 'manager' ? 'Promotion au rang Manager' : 'Rétrogradation au rang Opérateur', a.id); render();
         }
         async function ssPw(id) {
             const a = findAcc(id); if (!a) return;
@@ -6747,7 +6820,7 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
             AUTH.accounts = AUTH.accounts.filter(x => x !== a); authSave(AUTH); auditLog('Session supprimée', a.id); render();
         }
         async function ssPages(id, k, on) {
-            const a = findAcc(id); if (!a || isManagerRole(a.role)) return;
+            const a = findAcc(id); if (!a || a.role === 'master' || (a.role === 'manager' && ME.role !== 'master')) return;
             if (SERVER_AUTH_MODE) {
                 const pages = (a.pages || []).filter(page => page !== k);
                 if (on) pages.push(k);
@@ -6758,7 +6831,7 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
             a.pages = (a.pages || []).filter(x => x !== k); if (on) a.pages.push(k); authSave(AUTH); auditLog('Droit de page modifié', `${id} · ${k} · ${on ? 'autorisé' : 'retiré'}`); render();
         }
         async function ssPermission(id, key, on) {
-            const a = findAcc(id);             if (!a || isManagerRole(a.role) || !['deleteRows', 'exportData', 'editValidatedRows', 'transferStock'].includes(key)) return;
+            const a = findAcc(id);             if (!a || a.role === 'master' || (a.role === 'manager' && ME.role !== 'master') || !SS_ACTIONS.some(x => x[0] === key)) return;
             if (SERVER_AUTH_MODE) {
                 const permissions = {...a.permissions, [key]: !!on};
                 try {await serverApi('/api/users/' + encodeURIComponent(id), {method: 'PATCH', body: {permissions}}); await refreshServerAdminData(); render()}
@@ -6779,7 +6852,7 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
         }
         function ssPickFile() {const input = $('#fSess'); if (input) input.click()}
         async function exportAuditLog() {
-            if (!isMaster()) return alert('Action réservée à la session manager.');
+            if (!isManager()) return alert('Action réservée aux sessions Manager et Master.');
             if (SERVER_AUTH_MODE) {
                 try {
                     const response = await fetch('/api/audit/export', {method: 'POST', credentials: 'same-origin', cache: 'no-store'});
@@ -6808,7 +6881,7 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
                 if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
                 return '"' + text.replace(/"/g, '""') + '"';
             };
-            const csv = [['ID événement', 'Date et heure', 'Session', 'Événement', 'Détails'], ...auditEntries().map(e => [e.id || '', e.at, e.actor, e.action, e.detail])].map(row => row.map(quote).join(';')).join('\r\n');
+            const csv = [['ID événement', 'Date et heure', 'Auteur (session)', 'Événement', 'Détails'], ...auditEntries().map(e => [e.id || '', e.at, e.actor, auditActionLabel(e.action), e.detail])].map(row => row.map(quote).join(';')).join('\r\n');
             const blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8'}), link = document.createElement('a');
             link.href = URL.createObjectURL(blob); link.download = 'journal_evenements_' + today().split('/').reverse().join('-') + '.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 2000);
         }
@@ -6821,7 +6894,7 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
                     let n = 0;
                     d.accounts.forEach(a => {
                         if (!a || !/^[A-Za-z0-9._-]{3,20}$/.test(a.id || '') || !a.salt || !/^[0-9a-f]{64}$/.test(a.hash || '') || !isManagerRole(a.role) && a.role !== 'operator') return;
-                        const acc = {id: a.id, name: String(a.name || ''), role: a.role, salt: a.salt, hash: a.hash, pages: Array.isArray(a.pages) ? a.pages.filter(p => PAGES.some(q => q[0] === p)) : OP_PAGES, permissions: {deleteRows: !!(a.permissions && a.permissions.deleteRows === true), exportData: !!(a.permissions && a.permissions.exportData === true), editValidatedRows: !!(a.permissions && a.permissions.editValidatedRows === true), transferStock: !!(a.permissions && a.permissions.transferStock === true)}, active: a.active !== false, created: a.created || Date.now()};
+                        const acc = {id: a.id, name: String(a.name || ''), role: a.role, salt: a.salt, hash: a.hash, pages: Array.isArray(a.pages) ? a.pages.filter(p => PAGES.some(q => q[0] === p)) : OP_PAGES, permissions: {deleteRows: !!(a.permissions && a.permissions.deleteRows === true), exportData: !!(a.permissions && a.permissions.exportData === true), editValidatedRows: !!(a.permissions && a.permissions.editValidatedRows === true), transferStock: !!(a.permissions && a.permissions.transferStock === true), createOperators: !!(a.permissions && a.permissions.createOperators === true), viewAllOperators: !!(a.permissions && a.permissions.viewAllOperators === true)}, active: a.active !== false, created: a.created || Date.now()};
                         const cur = findAcc(a.id); if (cur) AUTH.accounts[AUTH.accounts.indexOf(cur)] = acc; else AUTH.accounts.push(acc); n++;
                     });
                     authSave(AUTH); ME = findAcc(ME.id) || ME; auditLog('Import des sessions', `${n} session(s)`); alert(n + ' session(s) importée(s).'); render();
@@ -6836,7 +6909,7 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
                     if (result.authenticated) {
                         ME = result.user;
                         await loadServerData();
-                        if (isMaster()) await refreshServerAdminData();
+                        if (isManager()) await refreshServerAdminData();
                     }
                 } catch (error) {
                     console.error('État de session serveur indisponible.', error);
@@ -7439,7 +7512,7 @@ conformes
             const lockedRows = S.triret.length - editableRows.length;
             if (!rows.length) return alert(lockedRows ? 'Toutes les lignes Tri/Ret sont validées et verrouillées. Demandez au manager la permission de modifier les lignes validées.' : 'Aucune ligne à traiter.');
             const bad = rows.filter(r => ctrl(r, 0) >= 2).length;
-            if (!await uiConfirm(`Générer la synthèse avec ${rows.length} ligne(s) ?` + (bad ? `\n⚠ ${bad} ligne(s) en anomalie (rouge/orange).` : '') + (lockedRows ? `\n${lockedRows} ligne(s) validée(s) resteront dans Tri/Retouche.` : '') + `\nLes lignes traitées seront retirées après le transfert.`, {title: 'Générer la synthèse', okLabel: 'Générer'})) return;
+            if (!await uiConfirm(`Générer la synthèse avec ${rows.length} ligne(s) ?` + (bad ? `\n⚠ ${bad} ligne(s) en anomalie.` : '') + (lockedRows ? `\n${lockedRows} ligne(s) validée(s) resteront dans Tri/Retouche.` : '') + `\nLes lignes traitées seront retirées après le transfert.`, {title: 'Générer la synthèse', okLabel: 'Générer'})) return;
             const d = today();
             if (SERVER_AUTH_MODE) {
                 const operationKey = `${KEY}-monthly-synthesis-${ME.id.toLowerCase()}`;
@@ -8511,6 +8584,35 @@ conformes
 
 <style id="sq-night-harmony-and-month-filter">/* Consolidé dans sq-design-system */</style>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a686600598f8cc4a',t:'MTc5NzAxMTg4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a686600598f8cc4a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+
+<script id="pwa-registration">
+(function () {
+    const notice = document.getElementById('pwaConnectionNotice');
+    function updateConnectionNotice() {
+        if (!notice) return;
+        const offline = !navigator.onLine;
+        notice.hidden = !offline;
+        if (offline) {
+            notice.textContent = 'Connexion Internet indisponible. Revalorisation Management nécessite une connexion pour accéder aux données et enregistrer les opérations.';
+        }
+    }
+    window.addEventListener('online', updateConnectionNotice);
+    window.addEventListener('offline', updateConnectionNotice);
+    updateConnectionNotice();
+
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/service-worker.js', {
+                scope: '/',
+                updateViaCache: 'none'
+            }).catch(function (error) {
+                console.warn('Installation PWA : enregistrement du Service Worker impossible.', error);
+            });
+        }, { once: true });
+    }
+})();
+</script>
+
 </body>
 
 </html>

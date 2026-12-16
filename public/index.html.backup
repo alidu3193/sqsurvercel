@@ -3,17 +3,15 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Revalorisation Management — Interface PC & Mobile</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233F6A7F'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='26' font-weight='800' text-anchor='middle' fill='%23fff'%3ESQ%3C/text%3E%3C/svg%3E">
-
-    <meta name="theme-color" content="#3F6A7F">
-    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#087f70">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Revalorisation">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Revalorisation">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <title>Revalorisation Management — Interface PC & Mobile</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233F6A7F'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='26' font-weight='800' text-anchor='middle' fill='%23fff'%3ESQ%3C/text%3E%3C/svg%3E">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style id="sq-design-system">
@@ -1674,7 +1672,8 @@ body[data-role=operator] .master-only { display: none !important; }
   cursor: pointer;
   min-height: 34px;
 }
-.transfer-line { display: grid; grid-template-columns: 1fr 92px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
+.transfer-line { display: grid; grid-template-columns: minmax(0,1fr) 92px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
+.transfer-ref-control { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; min-width: 0; }
 .transfer-line input {
   width: 100%;
   padding: 9px 10px;
@@ -1687,12 +1686,23 @@ body[data-role=operator] .master-only { display: none !important; }
   box-shadow: var(--shadow-inset);
 }
 .transfer-line .x { width: 36px; height: 36px; padding: 0; color: #A94440; font-size: 14px; }
+.transfer-scan-btn { min-height: 40px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--brand-sage-soft, #C9A8B1); border-radius: 9px; background: var(--brand-sage-pale, #F6EFF1); color: var(--brand-sage-dark, #865A66); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.transfer-scan-btn:active { transform: translateY(1px); }
+.transfer-scan-btn span:first-child { font-size: 17px; line-height: 1; }
+@media (max-width: 520px) {
+  .transfer-line { grid-template-columns: minmax(0,1fr) 70px 34px; gap: 6px; }
+  .transfer-ref-control { grid-template-columns: minmax(0,1fr) auto; gap: 5px; }
+  .transfer-scan-btn { padding: 0 8px; min-width: 42px; }
+  .transfer-scan-label { display: none; }
+}
 .transfer-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 #transferInfo { margin: 12px 0 0; line-height: 1.55; }
 @media (max-width: 520px) {
   .transfer-grid { grid-template-columns: 1fr; }
-  .transfer-line { grid-template-columns: 1fr 82px 36px; }
+  .transfer-line { grid-template-columns: minmax(0,1fr) 70px 34px; }
 }
+
+#networkOfflineNotice { position: fixed; z-index: 10000; top: max(8px, env(safe-area-inset-top)); left: 12px; right: 12px; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 12px; background: #8A3B35; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.22); font-size: 13px; font-weight: 700; text-align: center; }
 
 /* =========================
    SCANNER
@@ -5762,25 +5772,126 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
 
 
 </style>
-
-<style id="pwa-connection-style">
-#pwaConnectionNotice {
-    position: fixed;
-    inset: 0 0 auto 0;
-    z-index: 20000;
-    padding: 10px 14px;
-    background: #8b3434;
-    color: #fff;
-    text-align: center;
-    font: 600 13px/1.4 system-ui, sans-serif;
-    box-shadow: 0 2px 12px rgba(0,0,0,.18);
+<style id="sq-theme-evasion">
+/* Evasion (inspire apple.com, 3D reelle) : theme de presentation uniquement, isole par html[data-design="evasion"]. */
+html[data-design="evasion"]{--bg:#f5f5f7;--card:#ffffff;--tx:#1d1d1f;--mut:#6e6e73;--br:#d2d2d7;--hv:#f0f0f5;--primary:#0071e3;--secondary:#6e6e73;--accent:#0071e3;--kp:#0066cc;--b:#0071e3;--b2:#2997ff;--brand-slate:#0071e3;--brand-slate-dark:#0058b9;--brand-slate-deep:#004a99;--brand-slate-mid:#2997ff;--brand-slate-soft:#6cb6ff;--brand-slate-pale:#e8f2fd;--brand-slate-ink:#1d1d1f;--brand-sage:#6e6e73;--brand-sage-dark:#424245;--brand-sage-deep:#1d1d1f;--brand-sage-soft:#d2d2d7;--brand-sage-pale:#f0f0f5;--brand-sand:#f5f5f7;--brand-sand-light:#ffffff;--brand-sand-warm:#f0f0f5;--brand-sand-deep:#d2d2d7;--sq-blue:#0071e3;--sq-blue-2:#2997ff;--sq-bg:#f5f5f7;--sq-line:#d2d2d7;--focus-ring:#0071e3;--focus:0 0 0 4px rgba(0,113,227,.28);--x-on-primary:#ffffff;--x-primary-h:#0062c4;--x-soft:#e8f2fd;--x-soft-b:#c6defa;--x-sel-tx:#004a99;--x-th-bg:#f0f0f5;--x-th-tx:#1d1d1f;--x-row-alt:#fafafc;--x-header-bg:rgba(251,251,253,.80);--x-side-bg:#fbfbfd;--x-bar-bg:#ffffff;--x-nav-bg:rgba(251,251,253,.82);--x-btn-gl:rgba(255,255,255,.75);--x-btn-hl:rgba(255,255,255,.85);--x-kpi-bg:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.95),rgba(255,255,255,0) 58%),linear-gradient(160deg,#ffffff,#eef4fc);--x-hero:radial-gradient(circle at var(--mx,78%) var(--my,22%),rgba(41,151,255,.40),transparent 54%),linear-gradient(160deg,#2a2a2d,#000000);--x-dlg-head:linear-gradient(180deg,#fbfbfd,#f0f0f5);--x-dlg-tx:#1d1d1f;--x-brand:#1d1d1f;--nexus-accent:#0071e3;--nexus-glow:rgba(0,113,227,.16);--shadow-sm:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.95);--shadow-hover:0 20px 50px rgba(0,0,0,.14),inset 0 1px 0 #fff;--shadow-dialog:0 24px 60px rgba(0,0,0,.20),0 50px 110px rgba(0,0,0,.16);--r-xs:8px;--r-sm:12px;--r-md:18px;--r-lg:24px;--r-xl:30px;--x-btn-r:999px;--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,"Segoe UI",sans-serif;}
+html[data-design="evasion"][data-theme="dark"]{color-scheme:dark;--bg:#000000;--card:#1d1d1f;--tx:#f5f5f7;--mut:#a1a1a6;--br:#424245;--hv:#2c2c2e;--primary:#0071e3;--secondary:#a1a1a6;--accent:#2997ff;--kp:#2997ff;--b:#0071e3;--b2:#2997ff;--brand-slate:#2997ff;--brand-slate-dark:#0071e3;--brand-slate-deep:#0058b9;--brand-slate-mid:#2997ff;--brand-slate-soft:#6cb6ff;--brand-slate-pale:#10243a;--brand-slate-ink:#f5f5f7;--brand-sage:#a1a1a6;--brand-sage-dark:#86868b;--brand-sage-deep:#6e6e73;--brand-sage-soft:#d2d2d7;--brand-sage-pale:#2c2c2e;--brand-sand:#000000;--brand-sand-light:#1d1d1f;--brand-sand-warm:#2c2c2e;--brand-sand-deep:#424245;--sq-blue:#2997ff;--sq-blue-2:#2997ff;--sq-bg:#000000;--sq-line:#424245;--focus-ring:#2997ff;--focus:0 0 0 4px rgba(41,151,255,.35);--x-on-primary:#ffffff;--x-primary-h:#0062c4;--x-soft:#12263d;--x-soft-b:#1f4570;--x-sel-tx:#6cb6ff;--x-th-bg:#2c2c2e;--x-th-tx:#f5f5f7;--x-row-alt:#161617;--x-header-bg:rgba(22,22,23,.80);--x-side-bg:#0d0d0e;--x-bar-bg:#1d1d1f;--x-nav-bg:rgba(22,22,23,.82);--x-btn-gl:rgba(255,255,255,.07);--x-btn-hl:rgba(255,255,255,.10);--x-kpi-bg:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.13),rgba(255,255,255,0) 58%),linear-gradient(160deg,#2c2c2e,#1d1d1f);--x-hero:radial-gradient(circle at var(--mx,78%) var(--my,22%),rgba(41,151,255,.46),transparent 54%),linear-gradient(160deg,#1d1d1f,#000000);--x-dlg-head:linear-gradient(180deg,#2c2c2e,#1d1d1f);--x-dlg-tx:#f5f5f7;--x-brand:#f5f5f7;--nexus-accent:#2997ff;--nexus-glow:rgba(41,151,255,.18);--shadow-sm:0 1px 2px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);--shadow-hover:0 22px 56px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.10);--shadow-dialog:0 24px 60px rgba(0,0,0,.65),0 50px 110px rgba(0,0,0,.5);--r-xs:8px;--r-sm:12px;--r-md:18px;--r-lg:24px;--r-xl:30px;--x-btn-r:999px;--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,"Segoe UI",sans-serif;}
+html[data-design="evasion"] header, html[data-design="evasion"] header.m-appbar, html[data-design="evasion"] header.m-appbar[style]{position:relative!important;top:auto!important;z-index:5!important;padding:7px 18px!important;gap:10px!important;background:var(--x-header-bg)!important;border-bottom:1px solid var(--br)!important;box-shadow:var(--shadow-sm)!important}
+html[data-design="evasion"] .header-title{gap:9px!important;min-width:190px!important}
+html[data-design="evasion"] .header-title h1{font-size:16px!important;color:var(--tx)!important}
+html[data-design="evasion"] .header-subtitle{margin-top:1px!important;font-size:12px!important;color:var(--mut)!important}
+html[data-design="evasion"] .header-actions{gap:6px!important}
+html[data-design="evasion"] .header-actions .g, html[data-design="evasion"] header button, html[data-design="evasion"] .header-menu-button{min-height:34px!important;padding:7px 11px!important;border-radius:var(--x-btn-r)!important}
+html[data-design="evasion"] #clk, html[data-design="evasion"] .who{font-size:11px!important;color:var(--mut)!important}
+html[data-design="evasion"] .sidebar{background:var(--x-side-bg)!important}
+html[data-design="evasion"] .brand-mark{background:var(--x-brand)!important;color:var(--x-on-primary)!important}
+html[data-design="evasion"][data-theme="dark"] .brand-mark{color:#101114!important}
+html[data-design="evasion"] .sidebar .group-tab.on, html[data-design="evasion"] .sidebar .sub-tab.on{color:var(--x-sel-tx)!important;background:var(--x-soft)!important;border-color:var(--x-soft-b)!important}
+html[data-design="evasion"] .sidebar .group-tab:hover, html[data-design="evasion"] .sidebar .sub-tab:hover{background:var(--hv)!important;color:var(--x-sel-tx)!important}
+html[data-design="evasion"] .sidebar .sub-tab.on{box-shadow:inset 3px 0 0 var(--accent)!important}
+html[data-design="evasion"] button, html[data-design="evasion"] .btn, html[data-design="evasion"] .tb-btn, html[data-design="evasion"] .tb-bar .tb-group > button{border-color:var(--br)!important;color:var(--tx);border-radius:var(--x-btn-r)}
+html[data-design="evasion"] button:hover, html[data-design="evasion"] .btn:hover, html[data-design="evasion"] .tb-btn:hover{border-color:var(--accent)!important}
+html[data-design="evasion"] button.g, html[data-design="evasion"] .header-actions .g{color:var(--tx)!important;background:var(--card)!important;border-color:var(--br)!important}
+html[data-design="evasion"] .tb-bar .tb-group > button.tb-primary, html[data-design="evasion"] .tb-btn.tb-primary, html[data-design="evasion"] #uiDlg .ui-btn.pri{background:var(--primary)!important;border-color:var(--primary)!important;color:var(--x-on-primary)!important}
+html[data-design="evasion"] .tb-bar .tb-group > button.tb-primary:hover, html[data-design="evasion"] .tb-btn.tb-primary:hover, html[data-design="evasion"] #uiDlg .ui-btn.pri:hover{background:var(--x-primary-h)!important;border-color:var(--x-primary-h)!important}
+html[data-design="evasion"] .tb-bar, html[data-design="evasion"] .tb-card, html[data-design="evasion"] .card, html[data-design="evasion"] .kpi{border-color:var(--br)!important;border-radius:var(--r-lg)}
+html[data-design="evasion"] .tb-bar{background:var(--x-bar-bg)!important}
+html[data-design="evasion"] table.tb th, html[data-design="evasion"] th{background:var(--x-th-bg)!important;color:var(--x-th-tx)!important;border-bottom:2px solid var(--accent)!important}
+html[data-design="evasion"] table.tb tbody tr:nth-child(even) td{background:var(--x-row-alt)!important}
+html[data-design="evasion"] table.tb tbody tr:hover td{background:var(--x-soft)!important}
+html[data-design="evasion"] .kpi{background:var(--x-kpi-bg)!important;color:var(--kp)!important}
+html[data-design="evasion"] .desktop-hero{background:var(--x-hero)!important;color:#fff!important}
+html[data-design="evasion"] dialog h3, html[data-design="evasion"] #uiDlg .ui-head, html[data-design="evasion"] #previewDlg .pv-head{background:var(--x-dlg-head)!important;color:var(--x-dlg-tx)!important}
+html[data-design="evasion"] #dlg li{background:var(--card)!important}
+html[data-design="evasion"] #dlg li:hover, html[data-design="evasion"] dialog li:hover{background:var(--x-soft)!important}
+html[data-design="evasion"] select, html[data-design="evasion"] input[type=search], html[data-design="evasion"] input[type=number], html[data-design="evasion"] input[type=text], html[data-design="evasion"] input[type=date], html[data-design="evasion"] input[type=time], html[data-design="evasion"] input[type=password], html[data-design="evasion"] input[type=email], html[data-design="evasion"] textarea{background:var(--card);border-color:var(--br);border-radius:var(--r-sm)}
+html[data-design="evasion"] input[type=checkbox]{accent-color:var(--accent)!important}
+html[data-design="evasion"] .row-validation{color:var(--x-sel-tx)!important;background:var(--x-soft)!important;border-color:var(--x-soft-b)!important}
+@media (max-width:760px){
+html[data-design="evasion"] header.m-appbar{position:relative!important;top:auto!important;z-index:5!important;display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important;padding:7px 10px!important}
+html[data-design="evasion"] .header-title{width:auto!important;flex:1 1 100%!important}
+html[data-design="evasion"] .header-title h1{font-size:16px!important}
+html[data-design="evasion"] .header-actions{display:flex!important;width:100%!important;flex-wrap:wrap!important;gap:5px!important}
+html[data-design="evasion"] .header-actions .g{min-height:34px!important;padding:6px 8px!important;font-size:11px!important}
+html[data-design="evasion"] #clk{margin-left:auto!important;text-align:right!important;grid-column:auto!important}
 }
-#pwaConnectionNotice[hidden] { display: none !important; }
+html[data-design="evasion"] body{letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+html[data-design="evasion"] h1, html[data-design="evasion"] h2, html[data-design="evasion"] h3{letter-spacing:-.022em}
+/* 3D reelle : cartes chiffres (perspective + profondeur + reflet qui suit le pointeur) */
+html[data-design="evasion"] .kpi{--rx:0deg;--ry:0deg;position:relative;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .4s cubic-bezier(.2,.8,.2,1),translate .3s ease,box-shadow .35s ease;box-shadow:var(--shadow-sm)}
+html[data-design="evasion"] .kpi > *{transform:translateZ(28px)}
+/* 3D reelle : grande carte de performance (scene avec orbe et panneau flottant) */
+html[data-design="evasion"] .desktop-hero{--rx:0deg;--ry:0deg;position:relative;transform:perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1);border:0!important;border-radius:32px!important;padding:42px 46px!important;box-shadow:0 30px 80px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.14)!important}
+html[data-design="evasion"] .desktop-hero > div{position:relative;z-index:3;transform:translateZ(50px)}
+html[data-design="evasion"] .desktop-hero span{letter-spacing:.14em;font-weight:600;opacity:.85}
+html[data-design="evasion"] .desktop-hero h2{font-size:clamp(54px,7vw,96px)!important;font-weight:700!important;letter-spacing:-.055em!important;background:linear-gradient(180deg,#ffffff 30%,#9ccbff);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+html[data-design="evasion"] .desktop-hero::before{content:"";position:absolute;right:15%;top:12%;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#a8d6ff 0,#2997ff 38%,#0a3d7a 78%);opacity:.92;transform:translateZ(-20px);box-shadow:0 40px 80px rgba(41,151,255,.35);pointer-events:none;z-index:1}
+html[data-design="evasion"] .desktop-hero::after{content:"";position:absolute;right:5%;top:16%;width:min(30%,300px);height:62%;border-radius:26px;border:1px solid rgba(255,255,255,.30);box-shadow:0 34px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.45);background:linear-gradient(0deg,#2997ff,#8ccaff) 12% 88%/11% 32% no-repeat,linear-gradient(0deg,#2997ff,#8ccaff) 29% 88%/11% 54% no-repeat,linear-gradient(0deg,#2997ff,#8ccaff) 46% 88%/11% 42% no-repeat,linear-gradient(0deg,#2997ff,#8ccaff) 63% 88%/11% 70% no-repeat,linear-gradient(0deg,#2997ff,#8ccaff) 80% 88%/11% 48% no-repeat,linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.05));transform:translateZ(80px) rotateY(-16deg) rotateX(6deg);pointer-events:none;z-index:2}
+html[data-design="evasion"] .card, html[data-design="evasion"] .tb-card, html[data-design="evasion"] .tb-bar, html[data-design="evasion"] .m-record, html[data-design="evasion"] .m-kpi3 > div{border-radius:var(--r-lg);box-shadow:var(--shadow-sm);transition:translate .3s ease,box-shadow .3s ease}
+html[data-design="evasion"] button, html[data-design="evasion"] .btn, html[data-design="evasion"] .tb-btn{background-image:linear-gradient(180deg,var(--x-btn-gl),rgba(255,255,255,0));box-shadow:0 1px 1px rgba(0,0,0,.06),0 4px 10px rgba(0,0,0,.06),inset 0 1px 0 var(--x-btn-hl);transition:translate .15s ease,scale .15s ease,box-shadow .2s ease,background-color .2s ease}
+html[data-design="evasion"] button:active, html[data-design="evasion"] .btn:active, html[data-design="evasion"] .tb-btn:active{scale:.97;translate:0 1px;box-shadow:inset 0 2px 5px rgba(0,0,0,.16)}
+html[data-design="evasion"] .tb-bar .tb-group > button.tb-primary, html[data-design="evasion"] .tb-btn.tb-primary, html[data-design="evasion"] #uiDlg .ui-btn.pri, html[data-design="evasion"] .m-fab{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0))!important}
+html[data-design="evasion"] .m-fab{border:0!important;color:#fff!important;background-color:var(--primary)!important;box-shadow:0 12px 28px rgba(0,113,227,.50),inset 0 1px 0 rgba(255,255,255,.4)!important}
+html[data-design="evasion"] .sidebar .group-tab, html[data-design="evasion"] .sidebar .sub-tab{border-radius:12px;transition:translate .2s ease,background-color .2s ease,color .2s ease}
+html[data-design="evasion"] .bnav{background:var(--x-nav-bg)!important;border-top:1px solid var(--br)!important;-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
+html[data-design="evasion"] header, html[data-design="evasion"] header.m-appbar{-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}
+html[data-design="evasion"] dialog{border-radius:28px;border:0;box-shadow:var(--shadow-dialog)}
+html[data-design="evasion"] dialog h3, html[data-design="evasion"] #uiDlg .ui-head, html[data-design="evasion"] #previewDlg .pv-head{border-radius:28px 28px 0 0}
+html[data-design="evasion"] dialog[open]{animation:sqEvasionPop .38s cubic-bezier(.2,.9,.25,1.05)}
+html[data-design="evasion"] dialog::backdrop{background:rgba(0,0,0,.34);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+@keyframes sqEvasionPop{from{opacity:0;scale:.94;translate:0 18px}to{opacity:1;scale:1;translate:0 0}}
+@keyframes sqEvasionRise{from{opacity:0;translate:0 34px;scale:.97}to{opacity:1;translate:0 0;scale:1}}
+@media (hover:hover) and (pointer:fine){
+html[data-design="evasion"] .card:hover, html[data-design="evasion"] .tb-card:hover, html[data-design="evasion"] .kpi:hover{translate:0 -4px;box-shadow:var(--shadow-hover)}
+html[data-design="evasion"] .sidebar .group-tab:hover, html[data-design="evasion"] .sidebar .sub-tab:hover{translate:4px 0}
+}
+@supports (animation-timeline:view()){
+@media (prefers-reduced-motion:no-preference){
+html[data-design="evasion"] .kpi, html[data-design="evasion"] .card, html[data-design="evasion"] .tb-card, html[data-design="evasion"] .m-record, html[data-design="evasion"] .m-kpi3 > div{animation:sqEvasionRise linear backwards;animation-timeline:view();animation-range:entry 0% entry 38%}
+}
+}
+@media (max-width:760px){
+html[data-design="evasion"] .desktop-hero{padding:28px 24px!important;border-radius:28px!important}
+html[data-design="evasion"] .desktop-hero::after{display:none}
+html[data-design="evasion"] .desktop-hero::before{width:150px;height:150px;right:-18px;top:-18px;opacity:.7}
+html[data-design="evasion"] .desktop-hero h2{font-size:64px!important}
+html[data-design="evasion"] .kpi{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+html[data-design="evasion"] .kpi, html[data-design="evasion"] .desktop-hero{transform:none!important;transition:none!important}
+html[data-design="evasion"] dialog[open]{animation:none}
+html[data-design="evasion"] button:active, html[data-design="evasion"] .btn:active, html[data-design="evasion"] .tb-btn:active{scale:1;translate:none}
+}
+@media (forced-colors:active){html[data-design="evasion"] .desktop-hero h2{color:CanvasText!important;background:none}}
+</style>
+<style id="nexus-control-v14-presentation">
+/* NEXUS CONTROL V14: presentation-only enhancement; no business logic changes. */
+html[data-design="comfort"]{--nexus-accent:#6d5dfc;--nexus-glow:rgba(109,93,252,.16)}
+html[data-design="classic"]{--nexus-accent:#087fb5;--nexus-glow:rgba(8,127,181,.12)}
+html[data-theme="dark"]{--nexus-accent:#55d9f4;--nexus-glow:rgba(85,217,244,.13)}
+@media(min-width:761px){
+  .sidebar{box-shadow:8px 0 38px rgba(5,18,40,.08)}
+  .sidebar .group-tab,.sidebar .sub-tab{transition:background-color .22s ease,color .22s ease,transform .22s ease}
+  .sidebar .group-tab:hover,.sidebar .sub-tab:hover{transform:translateX(2px)}
+}
+.card,.kpi-card,.stat-card{transition:box-shadow .25s ease,border-color .25s ease,transform .25s ease}
+@media(hover:hover) and (pointer:fine){.card:hover{box-shadow:0 12px 35px var(--nexus-glow)}}
+button,input,select,textarea{accent-color:var(--nexus-accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--nexus-accent);outline-offset:2px}
+@media(max-width:760px){
+  button,.header-menu-button{touch-action:manipulation}
+  .card{max-width:100%}
+  .wrap{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .card,.kpi-card,.stat-card,.sidebar .group-tab,.sidebar .sub-tab{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto!important}
+}
 </style>
 </head>
 
 <body>
-    <div id="pwaConnectionNotice" role="status" aria-live="polite" hidden>Connexion Internet indisponible. Revalorisation Management nécessite une connexion pour accéder aux données et enregistrer les opérations.</div>
+    <div id="networkOfflineNotice" role="alert" hidden>Connexion Internet indisponible. Les opérations nécessitant le serveur ne peuvent pas être enregistrées.</div>
     <div id="loginScreen" role="dialog" aria-label="Connexion">
         <div class="lg-card">
             <span class="brand-mark">SQ</span>
@@ -5841,8 +5952,8 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
                     <details class="appearance-menu" id="appearanceMenu">
                         <summary>Apparence</summary>
                         <div class="appearance-panel" role="group" aria-label="Choix de l’apparence">
-                            <button type="button" id="themeClassic" onclick="setDesign('classic')" aria-pressed="true">Thème classique</button>
-                            <button type="button" id="themeComfort" onclick="setDesign('comfort')" aria-pressed="false">Thème Confort</button>
+                            <button type="button" id="themeEvasion" onclick="setDesign('evasion')" aria-pressed="true">Thème Évasion</button>
+                            <button type="button" id="themeDesktop" onclick="setDesign('desktop')" aria-pressed="false">Thème Desktop</button>
                             <div class="appearance-divider"></div>
                             <button type="button" id="nightModeBtn" onclick="toggleTheme()">Activer le mode nuit</button>
                         </div>
@@ -6082,7 +6193,7 @@ html[data-design="classic"] .tb-actions-panel .tb-group>button {flex:1 1 auto}}
             rebut: {n: 'Rebut', h: ['Références', 'Désignations', 'Pièces entrantes', 'Tri/Ret', 'Unité', 'Conforme', 'À retoucher', 'À cafuter', 'Commentaires', 'Groupe', 'Date'], q: [2, 5, 6, 7], dt: 10, selects: {3: SELECT_OPTIONS.rebutOp, 4: SELECT_OPTIONS.unite, 8: SELECT_OPTIONS.comment, 9: SELECT_OPTIONS.group}},
             mois: {n: 'Synthèse mensuelle', h: ['Références', 'Désignations', 'Pièces entrantes', 'Tri/Ret', 'Ok', 'Retouché', 'Nok', 'Commentaires', 'Date'], q: [2, 4, 5, 6], dt: 8, dtKeep: true, selects: {3: SELECT_OPTIONS.triretOp, 7: SELECT_OPTIONS.comment}}
         };
-        let DESIGN = 'classic', THEME_MODES = {classic: 'light', comfort: 'light'}, TH = 'light'; try { const systemMode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; DESIGN = localStorage.getItem(KEY + '-design') || 'classic'; THEME_MODES.classic = localStorage.getItem(KEY + '-classic-th') || localStorage.getItem(KEY + '-th') || systemMode; THEME_MODES.comfort = localStorage.getItem(KEY + '-comfort-th') || 'light'; TH = THEME_MODES[DESIGN] || 'light'; } catch { }
+        let DESIGN = 'evasion', THEME_MODES = {evasion: 'light', desktop: 'light'}, TH = 'light'; try { const systemMode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; const savedDesign = localStorage.getItem(KEY + '-design'); DESIGN = ['evasion','desktop'].includes(savedDesign) ? savedDesign : 'evasion'; THEME_MODES.evasion = localStorage.getItem(KEY + '-evasion-th') || systemMode; THEME_MODES.desktop = localStorage.getItem(KEY + '-desktop-th') || 'light'; TH = THEME_MODES[DESIGN] || 'light'; } catch { }
         class ReferenceCache {
             constructor(max = 100) {this.max = max; this.map = new Map();}
             get(k) {if (!this.map.has(k)) return undefined; const v = this.map.get(k); this.map.delete(k); this.map.set(k, v); return v;}
@@ -7399,14 +7510,14 @@ conformes
         function applyTheme() {
             document.documentElement.dataset.theme = TH;
             document.documentElement.dataset.design = DESIGN;
-            const classic = $('#themeClassic'), comfort = $('#themeComfort'), night = $('#nightModeBtn');
-            if (classic) classic.setAttribute('aria-pressed', DESIGN === 'classic' ? 'true' : 'false');
-            if (comfort) comfort.setAttribute('aria-pressed', DESIGN === 'comfort' ? 'true' : 'false');
+            const evasion = $('#themeEvasion'), desktop = $('#themeDesktop'), night = $('#nightModeBtn');
+            if (evasion) evasion.setAttribute('aria-pressed', DESIGN === 'evasion' ? 'true' : 'false');
+            if (desktop) desktop.setAttribute('aria-pressed', DESIGN === 'desktop' ? 'true' : 'false');
             if (night) night.textContent = TH === 'dark' ? '☀ Désactiver le mode nuit' : '☾ Activer le mode nuit';
             if (window.Chart) {const cs = getComputedStyle(document.documentElement); Chart.defaults.color = cs.getPropertyValue('--tx').trim(); Chart.defaults.borderColor = cs.getPropertyValue('--br').trim()}
         }
         function setDesign(design) {
-            if (!['classic','comfort'].includes(design)) return;
+            if (!['evasion','desktop'].includes(design)) return;
             DESIGN = design;
             TH = THEME_MODES[DESIGN] || 'light';
             try {localStorage.setItem(KEY + '-design', DESIGN)} catch { }
@@ -7916,6 +8027,7 @@ conformes
         let scannerFrame = 0, scannerBusy = false, scannerTorchOn = false;
         let scannerZXingControls = null, scannerOcrWorker = null, scannerLastValue = '', scannerLastAt = 0;
         let scannerPendingRaw = '', scannerPendingSource = '', scannerPendingRef = '';
+        let scannerTransferLineIndex = -1;
         function scannerStatus(message, bad=false) {
             const el = $('#scannerStatus'); if (!el) return;
             el.textContent = message; el.classList.toggle('bad', !!bad);
@@ -7940,35 +8052,78 @@ conformes
             for (const part of split) {const token = part.replace(/[^A-Z0-9]/g,''); try {const r = await refApiLookup(token); if (r.length) return token;} catch {}}
             return null;
         }
+        function matchTransferReference(raw) {
+            const from = $('#transferFrom');
+            if (!from) return null;
+            const rows = logiRows(from.value);
+            const normalize = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const text = String(raw || '').toUpperCase();
+            const candidates = [normalize(text), ...(text.match(/[A-Z0-9]{4,20}/g) || []).map(normalize)];
+            for (const candidate of [...new Set(candidates)].filter(Boolean)) {
+                const matches = rows.filter(row => normalize(row[0]) === candidate);
+                if (matches.length === 1) return String(matches[0][0]).trim();
+                if (matches.length > 1) return null;
+            }
+            return null;
+        }
+        function openTransferScanner(index) {
+            if (!transferLines[index]) return;
+            scannerTransferLineIndex = index;
+            openScanner('transfer');
+        }
         async function proposeScannedText(raw, source='code-barres') {
             if (scannerPendingRaw) return false;
             const value = String(raw ?? '').trim();
             if (!value) {scannerStatus('Aucun texte lisible. Essaie de cadrer à nouveau.', true); return false;}
             scannerPendingRaw = value;
             scannerPendingSource = source;
-            scannerPendingRef = await matchKnownReference(value) || '';
-            const entry = scannerPendingRef ? (await refApiLookup(scannerPendingRef)) || null : null;
+            const isTransfer = scannerTargetKind === 'transfer';
+            scannerPendingRef = isTransfer ? (matchTransferReference(value) || '') : (await matchKnownReference(value) || '');
+            const entry = !isTransfer && scannerPendingRef ? (await refApiLookup(scannerPendingRef)) || null : null;
             const preview = $('#scannerPreview');
             if (preview) preview.hidden = false;
             $('#scannerRawText').textContent = value.slice(0, 500);
-            $('#scannerMatchInfo').textContent = entry.length
-                ? `Référence DATAS trouvée : ${entry[0][0]} — ${entry[0][1]}`
-                : (String(scannerTargetKind).startsWith('logi:') ? 'Texte détecté. Il sera proposé à l’ajout au stock.' : 'Aucune correspondance exacte dans DATAS. Refuse et relance le scan, ou vérifie le cadrage.');
-            const canAccept = entry.length > 0 || String(scannerTargetKind).startsWith('logi:');
+            if (isTransfer) {
+                const row = scannerPendingRef ? logiFind($('#transferFrom').value, scannerPendingRef) : null;
+                $('#scannerMatchInfo').textContent = row
+                    ? `Stock source : ${row[0]} — ${row[1] || 'désignation non renseignée'} · ${num(row[2])} disponible(s). La référence sera ajoutée au transfert après confirmation.`
+                    : 'Référence introuvable dans le stock source sélectionné. Vérifie le code ou change le stock source.';
+            } else {
+                $('#scannerMatchInfo').textContent = entry && entry.length
+                    ? `Référence DATAS trouvée : ${entry[0][0]} — ${entry[0][1]}`
+                    : (String(scannerTargetKind).startsWith('logi:') ? 'Texte détecté. Il sera proposé à l’ajout au stock.' : 'Aucune correspondance exacte dans DATAS. Refuse et relance le scan, ou vérifie le cadrage.');
+            }
+            const canAccept = isTransfer ? !!scannerPendingRef : !!(entry && entry.length) || String(scannerTargetKind).startsWith('logi:');
             $('#scannerAccept').disabled = !canAccept;
-            scannerStatus('Lecture en pause : accepte le texte ou refuse-le pour scanner à nouveau.');
+            scannerStatus(isTransfer && !canAccept ? 'Référence non présente dans le stock source.' : 'Lecture en pause : accepte le texte ou refuse-le pour scanner à nouveau.', isTransfer && !canAccept);
             return true;
         }
         async function acceptScannedText() {
             if (!scannerPendingRaw) return;
             const raw = scannerPendingRaw, source = scannerPendingSource;
-            const accepted = await addScannedReference(raw, source);
+            let accepted = false;
+            if (scannerTargetKind === 'transfer') {
+                const ref = scannerPendingRef;
+                const sourceId = $('#transferFrom')?.value;
+                const sourceRow = ref ? logiFind(sourceId, ref) : null;
+                if (!sourceRow) {
+                    scannerStatus('Cette référence n’est plus présente dans le stock source. Relance le scan.', true);
+                    return;
+                }
+                if (!transferLines[scannerTransferLineIndex]) transferLines[scannerTransferLineIndex] = {ref: '', qty: 1};
+                transferLines[scannerTransferLineIndex].ref = String(sourceRow[0]).trim();
+                transferRenderLines();
+                updateTransferInfo();
+                accepted = true;
+            } else {
+                accepted = await addScannedReference(raw, source);
+            }
             if (!accepted) return;
             if (source === 'code-barres') {scannerLastValue = scannerPendingRef || raw; scannerLastAt = Date.now();}
             scannerPendingRaw = ''; scannerPendingSource = ''; scannerPendingRef = '';
             const preview = $('#scannerPreview'); if (preview) preview.hidden = true;
             $('#scannerManual').value = '';
-            scannerStatus('Référence ajoutée. Présente la suivante ou ferme le scanner.');
+            scannerStatus(scannerTargetKind === 'transfer' ? 'Référence ajoutée à la ligne de transfert. Tu peux scanner la suivante.' : 'Référence ajoutée. Présente la suivante ou ferme le scanner.');
         }
         function rejectScannedText() {
             if (scannerPendingRaw && scannerPendingSource === 'code-barres') {
@@ -8059,13 +8214,14 @@ conformes
         }
         async function openScanner(kind) {
             const isLogi = String(kind).indexOf('logi:') === 0;
-            if (!isLogi && !['triret','rebut'].includes(kind)) return;
+            const isTransfer = kind === 'transfer';
+            if (!isLogi && !isTransfer && !['triret','rebut'].includes(kind)) return;
             scannerTargetKind=kind; scannerLastValue=''; scannerLastAt=0;
             scannerPendingRaw=''; scannerPendingSource=''; scannerPendingRef='';
             const dlg=$('#scannerDlg'); if (!dlg) return;
             $('#scannerPreview').hidden = true; $('#scannerManual').value = '';
             const logiName = isLogi ? (logiLoc(kind.slice(5)) || {}).name : '';
-            $('#scannerTargetLabel').textContent = isLogi ? 'Ajout au stock — ' + (logiName || 'emplacement') : kind === 'triret' ? 'Ajout dans Tri / Retouche' : 'Ajout dans Rebut';
+            $('#scannerTargetLabel').textContent = isTransfer ? 'Référence du transfert — stock source : ' + ((logiLoc($('#transferFrom')?.value) || {}).name || 'emplacement') : isLogi ? 'Ajout au stock — ' + (logiName || 'emplacement') : kind === 'triret' ? 'Ajout dans Tri / Retouche' : 'Ajout dans Rebut';
             scannerStatus('Demande d’accès à la caméra…');
             if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
                 dlg.showModal(); scannerStatus('La caméra exige une adresse HTTPS (ou localhost) et un navigateur autorisé.',true); return;
@@ -8283,7 +8439,7 @@ conformes
         }
         function transferRenderLines() {
             const box = $('#transferLines'); if (!box) return;
-            box.innerHTML = transferLines.map((line, i) => `<div class="transfer-line"><input list="transferRefs" value="${esc(line.ref)}" placeholder="Scanner ou saisir une référence…" autocomplete="off" oninput="transferSet(${i},'ref',this.value)"><input type="number" min="1" step="1" value="${esc(line.qty)}" aria-label="Quantité" oninput="transferSet(${i},'qty',this.value)"><button type="button" class="x" title="Retirer cette référence" aria-label="Retirer cette référence" onclick="removeTransferLine(${i})">✕</button></div>`).join('');
+            box.innerHTML = transferLines.map((line, i) => `<div class="transfer-line"><div class="transfer-ref-control"><input list="transferRefs" value="${esc(line.ref)}" placeholder="Saisir une référence…" autocomplete="off" oninput="transferSet(${i},'ref',this.value)"><button type="button" class="transfer-scan-btn" title="Scanner une référence" aria-label="Scanner une référence" onclick="openTransferScanner(${i})"><span aria-hidden="true">▦</span><span class="transfer-scan-label">Scanner</span></button></div><input type="number" min="1" step="1" value="${esc(line.qty)}" aria-label="Quantité" oninput="transferSet(${i},'qty',this.value)"><button type="button" class="x" title="Retirer cette référence" aria-label="Retirer cette référence" onclick="removeTransferLine(${i})">✕</button></div>`).join('');
         }
         function transferSet(index, key, value) {
             if (!transferLines[index]) return;
@@ -8585,34 +8741,41 @@ conformes
 <style id="sq-night-harmony-and-month-filter">/* Consolidé dans sq-design-system */</style>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a686600598f8cc4a',t:'MTc5NzAxMTg4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a686600598f8cc4a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 
-<script id="pwa-registration">
-(function () {
-    const notice = document.getElementById('pwaConnectionNotice');
-    function updateConnectionNotice() {
-        if (!notice) return;
-        const offline = !navigator.onLine;
-        notice.hidden = !offline;
-        if (offline) {
-            notice.textContent = 'Connexion Internet indisponible. Revalorisation Management nécessite une connexion pour accéder aux données et enregistrer les opérations.';
+    <script>
+      (() => {
+        const offlineNotice = document.getElementById('networkOfflineNotice');
+        const updateNetworkNotice = () => { if (offlineNotice) offlineNotice.hidden = navigator.onLine; };
+        window.addEventListener('online', updateNetworkNotice);
+        window.addEventListener('offline', updateNetworkNotice);
+        updateNetworkNotice();
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
+              .catch(error => console.warn('Installation PWA indisponible :', error));
+          }, { once: true });
         }
-    }
-    window.addEventListener('online', updateConnectionNotice);
-    window.addEventListener('offline', updateConnectionNotice);
-    updateConnectionNotice();
+      })();
+    </script>
 
-    if ('serviceWorker' in navigator && window.isSecureContext) {
-        window.addEventListener('load', function () {
-            navigator.serviceWorker.register('/service-worker.js', {
-                scope: '/',
-                updateViaCache: 'none'
-            }).catch(function (error) {
-                console.warn('Installation PWA : enregistrement du Service Worker impossible.', error);
-            });
-        }, { once: true });
-    }
+<script id="sq-evasion-motion">
+/* Evasion : interactivite de presentation uniquement (inclinaison 3D + reflet). Aucune logique metier. */
+(function(){'use strict';
+var fine=matchMedia('(hover:hover) and (pointer:fine)'),reduced=matchMedia('(prefers-reduced-motion: reduce)'),cur=null,raf=0;
+function reset(el){if(!el)return;['--rx','--ry','--mx','--my'].forEach(function(p){el.style.removeProperty(p)})}
+document.addEventListener('pointermove',function(e){
+ if(document.documentElement.dataset.design!=='evasion'||reduced.matches||!fine.matches||e.pointerType!=='mouse'){if(cur){reset(cur);cur=null}return}
+ var el=e.target&&e.target.closest?e.target.closest('.kpi,.desktop-hero'):null;
+ if(el!==cur){reset(cur);cur=el}
+ if(!el)return;
+ var x=e.clientX,y=e.clientY;
+ cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(function(){var b=el.getBoundingClientRect(),px=(x-b.left)/b.width,py=(y-b.top)/b.height,s=el.classList.contains('desktop-hero')?5:9;
+  el.style.setProperty('--rx',((.5-py)*s).toFixed(2)+'deg');el.style.setProperty('--ry',((px-.5)*s).toFixed(2)+'deg');
+  el.style.setProperty('--mx',(px*100).toFixed(1)+'%');el.style.setProperty('--my',(py*100).toFixed(1)+'%')})
+},{passive:true});
+document.addEventListener('pointerout',function(e){if(cur&&!cur.contains(e.relatedTarget)){reset(cur);cur=null}},true);
 })();
 </script>
-
 </body>
 
 </html>

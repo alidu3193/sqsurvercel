@@ -5967,6 +5967,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                 <input id="fTriImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
                 <input id="fRebutImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
                 <input id="fMoisImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
+                <input id="fFauxImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
                 <input id="fLogiImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
             </header>
             <main></main>
@@ -6237,7 +6238,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             ['localhost', '127.0.0.1', '::1'].includes(location.hostname)
             && new URLSearchParams(location.search).get('local-auth') === '1'
         );
-        const PAGES = [['triret', 'Tri / Retouche'], ['rebut', 'Rebut'], ['faux', 'Réf. fausses'], ['logi', 'Logistique'], ['dash', 'Tableau de bord'], ['dashm', 'Dashboard mensuel'], ['mois', 'Synthèse mensuelle'], ['ref', 'Référentiel DATAS']];
+        const PAGES = [['triret', 'Tri / Retouche'], ['rebut', 'Rebut'], ['faux', 'Correcteur de Références'], ['logi', 'Logistique'], ['dash', 'Tableau de bord'], ['dashm', 'Dashboard mensuel'], ['mois', 'Synthèse mensuelle'], ['ref', 'Référentiel DATAS']];
         const OP_PAGES = ['triret', 'rebut', 'faux'];
         const SHA_K = [], SHA_H = [];
         (function () {let n = 2, c = 0; while (c < 64) {let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) {p = false; break} if (p) {if (c < 8) SHA_H[c] = Math.floor((Math.sqrt(n) % 1) * 4294967296); SHA_K[c] = Math.floor((Math.cbrt(n) % 1) * 4294967296); c++} n++}})();
@@ -6737,7 +6738,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             ['viewAllOperators', '◉', 'Consulter tous les opérateurs', 'Autorise l’affichage de tous les comptes opérateur, même créés par d’autres Managers']
         ];
         const SS_PRESETS = [
-            ['atelier', 'Atelier', 'Saisie : Tri / Retouche, Rebut, Réf. fausses', ['triret', 'rebut', 'faux'], []],
+            ['atelier', 'Atelier', 'Saisie : Tri / Retouche, Rebut, Correcteur de Références', ['triret', 'rebut', 'faux'], []],
             ['logistique', 'Logistique', 'Page Logistique, transferts de stock et exports', ['logi'], ['transferStock', 'exportData']],
             ['pilotage', 'Pilotage', 'Tableau de bord, Dashboard mensuel, Synthèse mensuelle', ['dash', 'dashm', 'mois'], ['exportData']],
             ['etendu', 'Opérateur étendu', 'Toutes les pages et toutes les actions', PAGES.map(p => p[0]), SS_ACTIONS.map(a => a[0])]
@@ -7296,8 +7297,66 @@ ${rowFilterMarkup(t)}
             }
             save(); render()
         }
+        /* ---- Import / Export Excel — Correcteur de Références ---- */
+        const fauxReferenceHeaders = new Set(['ref', 'reference', 'references']);
+        async function importFauxFiles(fileList) {
+            const files = Array.from(fileList || []);
+            if (!files.length) return;
+            if (!window.XLSX) return alert('La bibliothèque Excel n’est pas disponible. Vérifiez votre connexion Internet puis réessayez.');
+            const detected = [], readErrors = [];
+            const normalizeFauxHeader = value => nz(value).replace(/\s+/g, '');
+            for (const file of files) {
+                try {
+                    const wb = XLSX.read(await readAsArrayBuffer(file), {type: 'array'});
+                    for (const sheetName of wb.SheetNames) {
+                        const data = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header: 1, defval: ''});
+                        let headerRow = -1, refColumn = -1;
+                        for (let r = 0; r < data.length; r++) {
+                            const c = (data[r] || []).findIndex(value => fauxReferenceHeaders.has(normalizeFauxHeader(value)));
+                            if (c >= 0) {headerRow = r; refColumn = c; break}
+                        }
+                        if (headerRow < 0) continue;
+                        for (const row of data.slice(headerRow + 1)) {
+                            const reference = String(row[refColumn] ?? '').trim();
+                            if (reference) detected.push({fileName: file.name, sheetName, reference});
+                        }
+                    }
+                } catch (error) {
+                    readErrors.push(`${file.name} : ${error.message || 'fichier illisible'}`);
+                }
+            }
+            if (!detected.length) {
+                return alert(`Aucune colonne de références reconnue.\n\nChaque feuille doit contenir une colonne nommée Ref, Référence ou Références (sans distinction de casse).\n\n${readErrors.join('\n')}`);
+            }
+            const choice = await showImportPreview({
+                title: 'Aperçu — Correcteur de Références',
+                subtitle: `${files.length} fichier(s) · ${detected.length} référence(s) détectée(s)${readErrors.length ? ' · ' + readErrors.length + ' fichier(s) illisible(s)' : ''}. Seules les valeurs de la colonne Référence seront importées.`,
+                columns: ['Référence'],
+                items: detected.map(item => ({cells: [item.reference], tag: `${item.fileName} · ${item.sheetName}`})) 
+            });
+            if (!choice) return;
+            const selected = detected.filter((item, index) => choice.selected[index]);
+            if (!selected.length) return alert('Aucune référence sélectionnée pour l’import.');
+            const added = selected.map(item => [item.reference.toUpperCase(), '', '', '']);
+            S.faux = S.faux.concat(added);
+            auditLog('Import Excel', `Correcteur de Références · ${added.length} référence(s)`);
+            save();
+            render();
+            alert(`Import terminé : ${added.length} référence(s) ajoutée(s).\nLes références corrigées peuvent ensuite être calculées avec « Corriger les références ».`);
+        }
+        function expFaux() {
+            if (!window.XLSX) return alert('La bibliothèque Excel n’est pas disponible. Vérifiez votre connexion Internet puis réessayez.');
+            auditLog('Export Excel', 'Correcteur de Références');
+            const headers = ['Réf fausse', 'Réf corrigée', 'Désignation', 'Nombre de similitude'];
+            const ws = XLSX.utils.aoa_to_sheet([headers, ...S.faux.map(row => headers.map((_, index) => row[index] ?? ''))]);
+            ws['!cols'] = [{wch: 22}, {wch: 22}, {wch: 40}, {wch: 22}];
+            ws['!autofilter'] = {ref: XLSX.utils.encode_range({s: {r: 0, c: 0}, e: {r: Math.max(S.faux.length, 1), c: headers.length - 1}})};
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Correcteur Références');
+            XLSX.writeFile(wb, 'Correcteur_de_References_' + today().split('/').reverse().join('-') + '.xlsx');
+        }
         function fauxView() {
-            return `<div class="bar"><button onclick="S.faux.push(['','','','']);save();render()">+ Ligne</button>${selBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button>
+            return `<div class="bar"><button onclick="S.faux.push(['','','','']);save();render()">+ Ligne</button><button onclick="$('#fFauxImport').click()">⬆ Importer Excel (Références)</button><button onclick="expFaux()">⬇ Exporter Excel (.xlsx)</button>${selBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button>
  <label>Similitude minimale <select id="seuil">${[6, 8, 9].map(x => `<option${S.seuil == x ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
  <label><input id="nm" type="checkbox" ${S.ignorerEspaces !== false ? 'checked' : ''}> ignorer espaces et casse</label><button onclick="fix()">▶ Corriger les références</button></div>
  <div class="wrap card"><table><tr>${selTh('faux')}<th>Réf fausse</th><th>Réf corrigée</th><th>Désignation</th><th>Similitude</th><th></th></tr>
@@ -7502,7 +7561,7 @@ conformes
             if (!isMaster()) return alert('Action réservée à la session manager.');
             if (!await pwdOk()) return;
             if (t === 'ref') {if (!await uiConfirm('Restaurer le référentiel initial (feuille DATAS) ?', {title: 'Réinitialiser le référentiel', danger: true, okLabel: 'Restaurer'})) return; try {await refApiRestore()} catch { } }
-            else {const nm = {triret: 'Tri / Retouche', rebut: 'Rebut', mois: 'Synthèse mensuelle', faux: 'Réf. fausses'}[t]; if (!await uiConfirm(`Vider entièrement l'onglet « ${nm} » ? Cette action est définitive.`, {title: 'Vider l’onglet', danger: true, okLabel: 'Vider'})) return; S[t] = []}
+            else {const nm = {triret: 'Tri / Retouche', rebut: 'Rebut', mois: 'Synthèse mensuelle', faux: 'Correcteur de Références'}[t]; if (!await uiConfirm(`Vider entièrement l'onglet « ${nm} » ? Cette action est définitive.`, {title: 'Vider l’onglet', danger: true, okLabel: 'Vider'})) return; S[t] = []}
             if (t !== 'triret') auditLog('Onglet réinitialisé', t === 'ref' ? 'Référentiel DATAS' : t);
             save(); render()
         }
@@ -7960,7 +8019,7 @@ conformes
             day: {label: 'Tri & Revalorisation', icon: '◷', tabs: [['dash', 'Tableau de bord'], ['triret', 'Tri / Retouche']]},
             month: {label: 'Synthèse du mois', icon: '▦', tabs: [['mois', 'Synthèse mensuelle'], ['rebut', 'Rebut'], ['dashm', 'Dashboard mensuel']]},
             logi: {label: 'Logistique', icon: '📦', tabs: []},
-            tools: {label: 'Outils', icon: '⚙', tabs: [['faux', 'Réf. fausses'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']]}
+            tools: {label: 'Outils', icon: '⚙', tabs: [['faux', 'Correcteur de Références'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']]}
         };
         const groupForTab = t => Object.keys(NAV_GROUPS).find(g => NAV_GROUPS[g].tabs.some(x => x[0] === t)) || 'day';
         let sidebarCollapsed = false;
@@ -8007,7 +8066,7 @@ conformes
         
         function fauxViewMobile() {
                     const cards = S.faux.length ? S.faux.map((r,i) => `<article class="m-faux-card"><div class="m-record-head"><div class="m-record-title">${sl('faux').on ? `<input type="checkbox" data-st="faux" data-si="${i}"${sl('faux').rows.has(i)?' checked':''}>` : ''}Référence à corriger #${i+1}</div>${rowValidationButton('faux', 'session', i, r)}${canDeleteRows('faux') && rowIsEditable('faux', 'session', r) ? `<button class="x m-record-delete" onclick="delRow('faux',${i})">Supprimer</button>` : ''}</div><div class="m-field"><label>Référence fausse</label><input value="${esc(r[0])}" data-fx="${i}" inputmode="text"${rowIsEditable('faux', 'session', r) ? '' : ' readonly'}></div><div class="m-faux-results"><div><small>Référence corrigée</small><b>${esc(r[1] || '—')}</b></div><div><small>Similitude</small><b>${esc(r[3] || '—')}</b></div><div style="grid-column:1/-1"><small>Désignation</small><b>${esc(r[2] || '—')}</b></div></div></article>`).join('') : `<div class="m-empty">Aucune référence à corriger.</div>`;
-                    return `${mobilePageHeading('Références fausses','Recherche des références proches dans le référentiel DATAS.')}<div class="m-toolbar"><button onclick="S.faux.push(['','','','']);save();render()">＋ Ajouter une référence</button>${mobileSelBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button></div><div class="m-filter-panel" style="margin-bottom:10px"><div class="m-filter-grid"><label>Similitude minimale<select id="seuil">${[6,8,9].map(x=>`<option${S.seuil==x?' selected':''}>${x}</option>`).join('')}</select></label><label class="m-check-label"><span>Ignorer espaces et casse</span><input id="nm" type="checkbox" checked></label></div><button style="width:100%;margin-top:10px" onclick="fix()">▶ Corriger les références</button></div><div class="m-record-list">${cards}</div>`;
+                    return `${mobilePageHeading('Correcteur de Références','Recherche des références proches dans le référentiel DATAS.')}<div class="m-toolbar"><button onclick="S.faux.push(['','','','']);save();render()">＋ Ajouter une référence</button><button onclick="$('#fFauxImport').click()">⬆ Importer Excel</button><button onclick="expFaux()">⬇ Exporter Excel</button>${mobileSelBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button></div><div class="m-filter-panel" style="margin-bottom:10px"><div class="m-filter-grid"><label>Similitude minimale<select id="seuil">${[6,8,9].map(x=>`<option${S.seuil==x?' selected':''}>${x}</option>`).join('')}</select></label><label class="m-check-label"><span>Ignorer espaces et casse</span><input id="nm" type="checkbox" checked></label></div><button style="width:100%;margin-top:10px" onclick="fix()">▶ Corriger les références</button></div><div class="m-record-list">${cards}</div>`;
                 }
         
         function refViewMobile() {
@@ -8582,7 +8641,7 @@ conformes
             const ic = k => `<svg aria-hidden="true" viewBox="0 0 24 24">${BN_ICONS[k]}</svg>`;
             bn.innerHTML = [['dash', 'Accueil', 'dash', tab === 'dash'], ['triret', 'Tri/Ret', 'triret', tab === 'triret'], ['rebut', 'Rebut', 'rebut', tab === 'rebut'], [logiTab, 'Logistique', 'logi', isLogi]]
                 .filter(x => canTab(x[0])).map(([t, l, k, on]) => `<button data-tab="${t}" class="${on ? 'on' : ''}">${ic(k)}${l}</button>`).join('') + `<button data-more class="${isMore ? 'on' : ''}">${ic('more')}Plus</button>`;
-            $('#moreList').innerHTML = [['mois', 'Synthèse mensuelle'], ['dashm', 'Dashboard mensuel'], ['faux', 'Réf. fausses'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']].filter(([t]) => canTab(t)).map(([t, l]) => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${l}</button>`).join('')
+            $('#moreList').innerHTML = [['mois', 'Synthèse mensuelle'], ['dashm', 'Dashboard mensuel'], ['faux', 'Correcteur de Références'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']].filter(([t]) => canTab(t)).map(([t, l]) => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${l}</button>`).join('')
                 + (isMaster() && (!SERVER_AUTH_MODE || SERVER_DATA_READY) ? `<button onclick="$('#f').click()">Importer un classeur Excel</button><button onclick="exp()">Exporter en Excel</button>` : '') + `<button onclick="logout()">⎋ Déconnexion (${esc(ME.id)})</button>`;
         }
         document.addEventListener('click', e => {if (e.target.closest('[data-more]')) $('#moreDlg').showModal()});
@@ -8680,6 +8739,12 @@ conformes
                 const targetKind = el.id === 'fTriImport' ? 'triret' : 'rebut';
                 el.value = '';
                 if (files.length) importOperationalFiles(targetKind, files);
+                return;
+            }
+            if (el.id === 'fFauxImport') {
+                const files = Array.from(el.files || []);
+                el.value = '';
+                if (files.length) importFauxFiles(files);
                 return;
             }
             if (el.id === 'fMoisImport') {

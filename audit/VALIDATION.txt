@@ -1,0 +1,19 @@
+VALIDATION TECHNIQUE - 17/12/2026
+
+Correctifs inclus dans cette version :
+1. Audit serveur des transferts : transferAuditResourceId() produit un identifiant non vide pour box, arrival et arrival-assigned. Les opérations d'arrivage ne dépendent plus de transfer.ref.
+2. Navigation Logistique : sélecteur explicite des emplacements, changement d'emplacement avec remise à zéro du contexte box/conteneur, Yard réinitialisé sur son plan. L'onglet actif est synchronisé.
+3. Sécurité des vues box : un box affiché doit appartenir à l'emplacement actif.
+4. Navigation sans sauvegarde : ouvrir un box ne déclenche plus save() ni PUT de l'état complet.
+5. Normalisation après chargement serveur : initLogiBoxModel() et syncLogiNav() sont exécutés après application des données D1, notamment pour garantir arrivals.
+6. Permission transferStock : contrôlée côté interface via /api/authorize et côté Worker au moment de la sauvegarde des transferts. Le master est explicitement exempté, conformément au contrôle d'autorisation /api/authorize.
+
+Contrôles exécutés :
+- node --check src/index.js : OK.
+- node --check des 4 scripts inline de public/index.html : OK.
+- Contrôle ZIP après création : effectué.
+
+Limites :
+- Aucun test d'intégration connecté à la base D1 distante n'a été exécuté.
+- Aucun test navigateur réel sur iPhone/Android n'a été exécuté.
+- Avant déploiement, effectuer une sauvegarde D1 puis tester un transfert arrival, un adressage arrival-assigned, un transfert box classique et une session sans transferStock (qui doit recevoir HTTP 403).

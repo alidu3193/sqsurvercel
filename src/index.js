@@ -26,7 +26,7 @@ var VALID_PAGES = /* @__PURE__ */ new Set([
   "mois",
   "ref"
 ]);
-var VALID_PERMISSIONS = /* @__PURE__ */ new Set(["deleteRows", "exportData", "editValidatedRows", "transferStock", "createOperators", "viewAllOperators"]);
+var VALID_PERMISSIONS = /* @__PURE__ */ new Set(["deleteRows", "deleteLogiBox", "exportData", "editValidatedRows", "transferStock", "createOperators", "viewAllOperators"]);
 var LEGACY_PERMISSION_KEYS = {
   rebutDelete: "deleteRows",
   sharedExport: "exportData",
@@ -922,8 +922,8 @@ async function authorize(request, env) {
 }
 var SHARED_DATA_PAGES = { rebut: "rebut", mois: "mois", datas: "ref", logi: "logi" };
 var PRIVATE_DATA_PAGES = { triret: "triret", faux: "faux" };
-var LOGI_LOCATION_IDS = /* @__PURE__ */ new Set(["usine", "depot1", "depot2"]);
-var LOGI_LOCATION_NAMES = { usine: "Usine", depot1: "DZLINK 5", depot2: "DZLINK 4" };
+var LOGI_LOCATION_IDS = /* @__PURE__ */ new Set(["usine", "depot1", "depot2", "yard"]);
+var LOGI_LOCATION_NAMES = { usine: "Usine", depot1: "DZLINK 5", depot2: "DZLINK 4", yard: "Yard" };
 function hasPageAccess(user, page) {
   return user.role === "master" || user.pages.includes(page);
 }
@@ -965,9 +965,54 @@ function rowDeletionDetected(section, currentValue, nextValue) {
     return false;
   }, "removesFrom");
   if (section === "logi") {
-    const beforeStock = currentValue && currentValue.stock || {};
-    const afterStock = nextValue && nextValue.stock || {};
-    return [...LOGI_LOCATION_IDS].some((location) => removesFrom(beforeStock[location] || [], afterStock[location] || []));
+    const rowsByLocation = (value) => {
+      const result = {};
+      for (const location of LOGI_LOCATION_IDS) {
+        result[location] = [...(value && value.stock && Array.isArray(value.stock[location]) ? value.stock[location] : [])];
+      }
+      for (const [location, boxes] of Object.entries(value && value.boxes || {})) {
+        if (!LOGI_LOCATION_IDS.has(location) || !Array.isArray(boxes)) continue;
+        for (const box of boxes) if (box && Array.isArray(box.stock)) result[location].push(...box.stock);
+      }
+      for (const container of value && Array.isArray(value.containers) ? value.containers : []) {
+        for (const box of container && Array.isArray(container.boxes) ? container.boxes : []) if (box && Array.isArray(box.stock)) result.yard.push(...box.stock);
+      }
+      return result;
+    };
+    const beforeStock = rowsByLocation(currentValue), afterStock = rowsByLocation(nextValue);
+    const priorTransfers = currentValue && Array.isArray(currentValue.transfers) ? currentValue.transfers : [];
+    const nextTransfers = nextValue && Array.isArray(nextValue.transfers) ? nextValue.transfers : [];
+    const added = insertedTransfers(priorTransfers, nextTransfers);
+    const allowedRefCounts = new Map();
+    for (const transfer of added.filter(t => t && (t.type === "box" || t.type === "arrival"))) {
+      const source = findLogisticsBox(currentValue, transfer.fromBox);
+      for (const row of source && source.box.stock || []) {
+        const ref = String(row[0] || "").trim().toUpperCase();
+        if (ref) allowedRefCounts.set(ref, (allowedRefCounts.get(ref) || 0) + 1);
+      }
+    }
+    const removesWithTransferAllowance = (before, after) => {
+      const counts = new Map();
+      for (const row of after || []) {
+        const key = identity(row);
+        if (key.startsWith("blank:")) continue;
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      for (const row of before || []) {
+        const key = identity(row);
+        if (key.startsWith("blank:")) continue;
+        const count = counts.get(key) || 0;
+        if (!count) {
+          const ref = Array.isArray(row) ? String(row[0] ?? "").trim().toUpperCase() : "";
+          const allowed = ref ? allowedRefCounts.get(ref) || 0 : 0;
+          if (allowed > 0) { allowedRefCounts.set(ref, allowed - 1); continue; }
+          return true;
+        }
+        counts.set(key, count - 1);
+      }
+      return false;
+    };
+    return [...LOGI_LOCATION_IDS].some(location => removesWithTransferAllowance(beforeStock[location], afterStock[location]));
   }
   return removesFrom(currentValue || [], nextValue || []);
 }
@@ -1076,18 +1121,120 @@ function validRebutRows(rows) {
 }
 function validLogistics(value) {
   if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.locations) || !value.stock || typeof value.stock !== "object" || Array.isArray(value.stock) || !Array.isArray(value.transfers) || value.transfers.length > 5e4) return false;
-  const locationIds = /* @__PURE__ */ new Set();
-  if (value.locations.length !== 3 || value.locations.some((location) => {
+  const locationIds = new Set();
+  if (value.locations.length !== LOGI_LOCATION_IDS.size || value.locations.some(location => {
     if (!location || !LOGI_LOCATION_IDS.has(location.id) || location.name !== LOGI_LOCATION_NAMES[location.id] || locationIds.has(location.id)) return true;
-    locationIds.add(location.id);
-    return false;
+    locationIds.add(location.id); return false;
   }) || locationIds.size !== LOGI_LOCATION_IDS.size) return false;
-  if (Object.keys(value.stock).some((id) => !LOGI_LOCATION_IDS.has(id))) return false;
-  if ([...LOGI_LOCATION_IDS].some((id) => !validRows(value.stock[id] || []))) return false;
-  return value.transfers.every(
-    (transfer) => transfer && typeof transfer === "object" && LOGI_LOCATION_IDS.has(transfer.from) && LOGI_LOCATION_IDS.has(transfer.to) && transfer.from !== transfer.to && typeof transfer.ref === "string" && transfer.ref.length <= 200 && Number.isFinite(Number(transfer.qty)) && Number(transfer.qty) > 0
-  );
+  if (Object.keys(value.stock).some(id => !LOGI_LOCATION_IDS.has(id)) || [...LOGI_LOCATION_IDS].some(id => !validRows(value.stock[id] || []))) return false;
+  const boxIds = new Set();
+  const validBox = (box, location) => {
+    if (!box || typeof box !== "object" || Array.isArray(box) || typeof box.id !== "string" || !box.id || box.id.length > 120 || boxIds.has(box.id) || typeof box.number !== "string" || !box.number.trim() || box.number.length > 60 || !validRows(box.stock || [])) return false;
+    if (location === "yard") { if (box.zone || box.lot) return false; }
+    else if (typeof box.zone !== "string" || !box.zone.trim() || box.zone.length > 60 || typeof box.lot !== "string" || !box.lot.trim() || box.lot.length > 60) return false;
+    boxIds.add(box.id); return true;
+  };
+  if (!value.boxes || typeof value.boxes !== "object" || Array.isArray(value.boxes) || Object.keys(value.boxes).some(id => !["usine", "depot1", "depot2"].includes(id))) return false;
+  for (const location of ["usine", "depot1", "depot2"]) {
+    const boxes = value.boxes[location] || [];
+    if (!Array.isArray(boxes) || boxes.length > 10000 || boxes.some(box => !validBox(box, location))) return false;
+  }
+  if (value.arrivals !== void 0) {
+    if (!Array.isArray(value.arrivals) || value.arrivals.length > 10000) return false;
+    const arrivalIds = new Set();
+    for (const arrival of value.arrivals) {
+      if (!arrival || typeof arrival !== "object" || Array.isArray(arrival) || typeof arrival.id !== "string" || !arrival.id || arrival.id.length > 120 || arrivalIds.has(arrival.id) || !LOGI_LOCATION_IDS.has(arrival.destination) || !Array.isArray(arrival.stock) || !validRows(arrival.stock) || typeof (arrival.sourceNumber || "") !== "string" || String(arrival.sourceNumber || "").length > 60 || typeof (arrival.originAddress || "") !== "string" || String(arrival.originAddress || "").length > 500 || typeof (arrival.origin || "") !== "string") return false;
+      arrivalIds.add(arrival.id);
+    }
+  }
+  if (!Array.isArray(value.containers) || value.containers.length > 10000) return false;
+  const containerIds = new Set();
+  for (const container of value.containers) {
+    if (!container || typeof container !== "object" || Array.isArray(container) || typeof container.id !== "string" || !container.id || container.id.length > 120 || containerIds.has(container.id) || typeof container.tc !== "string" || !container.tc.trim() || container.tc.length > 80 || typeof (container.seal || "") !== "string" || String(container.seal || "").length > 80 || typeof (container.color || "") !== "string" || String(container.color || "").length > 60 || typeof (container.comment || "") !== "string" || String(container.comment || "").length > 1000 || !Array.isArray(container.boxes) || container.boxes.length > 10000) return false;
+    containerIds.add(container.id);
+    if (container.boxes.some(box => !validBox(box, "yard"))) return false;
+  }
+  return value.transfers.every(transfer => {
+    if (!transfer || typeof transfer !== "object" || !LOGI_LOCATION_IDS.has(transfer.from) || !LOGI_LOCATION_IDS.has(transfer.to)) return false;
+    if (transfer.type === "box") return typeof transfer.fromBox === "string" && typeof transfer.toBox === "string" && transfer.fromBox !== transfer.toBox && Number.isFinite(Number(transfer.qty)) && Number(transfer.qty) >= 0 && Number.isSafeInteger(Number(transfer.rows)) && transfer.rows >= 0 && Array.isArray(transfer.refs) && transfer.refs.length <= 10000 && transfer.refs.every(ref => typeof ref === "string" && ref.length <= 200) && typeof (transfer.note || "") === "string";
+    if (transfer.type === "arrival") return typeof transfer.fromBox === "string" && typeof transfer.toArrival === "string" && Number.isFinite(Number(transfer.qty)) && Number(transfer.qty) >= 0 && Number.isSafeInteger(Number(transfer.rows)) && transfer.rows > 0 && Array.isArray(transfer.refs) && transfer.refs.length <= 10000 && transfer.refs.every(ref => typeof ref === "string" && ref.length <= 200) && typeof (transfer.note || "") === "string";
+    if (transfer.type === "arrival-assigned") return typeof transfer.fromBox === "string" && typeof transfer.toBox === "string" && Number.isFinite(Number(transfer.qty)) && Number(transfer.qty) >= 0 && Number.isSafeInteger(Number(transfer.rows)) && transfer.rows > 0 && Array.isArray(transfer.refs) && transfer.refs.length <= 10000 && transfer.refs.every(ref => typeof ref === "string" && ref.length <= 200) && typeof (transfer.note || "") === "string";
+    return transfer.from !== transfer.to && typeof transfer.ref === "string" && transfer.ref.length <= 200 && Number.isFinite(Number(transfer.qty)) && Number(transfer.qty) > 0;
+  });
 }
+function findLogisticsBox(value, boxId) {
+  for (const [location, boxes] of Object.entries(value && value.boxes || {})) for (const box of boxes || []) if (box && box.id === boxId) return { location, box };
+  for (const container of value && value.containers || []) for (const box of container && container.boxes || []) if (box && box.id === boxId) return { location: "yard", box };
+  return null;
+}
+function removedLogisticsBoxes(previous, next) {
+  const nextIds = new Set();
+  for (const boxes of Object.values(next && next.boxes || {})) {
+    for (const box of boxes || []) if (box && typeof box.id === "string") nextIds.add(box.id);
+  }
+  for (const container of next && next.containers || []) {
+    for (const box of container && container.boxes || []) if (box && typeof box.id === "string") nextIds.add(box.id);
+  }
+  const removed = [];
+  for (const [location, boxes] of Object.entries(previous && previous.boxes || {})) {
+    for (const box of boxes || []) if (box && typeof box.id === "string" && !nextIds.has(box.id)) removed.push({ location, box });
+  }
+  for (const container of previous && previous.containers || []) {
+    for (const box of container && container.boxes || []) {
+      if (box && typeof box.id === "string" && !nextIds.has(box.id)) removed.push({ location: "yard", box, containerId: container.id });
+    }
+  }
+  return removed;
+}
+function validNewBoxTransfers(previous, next, addedTransfers) {
+  for (const transfer of addedTransfers || []) {
+    if (!transfer) continue;
+    if (transfer.type === "arrival") {
+      const oldSource = findLogisticsBox(previous, transfer.fromBox), newSource = findLogisticsBox(next, transfer.fromBox);
+      const arrival = (next.arrivals || []).find(item => item && item.id === transfer.toArrival);
+      const existedBefore = (previous.arrivals || []).some(item => item && item.id === transfer.toArrival);
+      if (!oldSource || newSource || oldSource.location !== transfer.from || !oldSource.box.stock.length || existedBefore || !arrival || arrival.destination !== transfer.to || arrival.stock.length !== oldSource.box.stock.length || JSON.stringify(arrival.stock) !== JSON.stringify(oldSource.box.stock)) return false;
+      const refs = [...new Set(oldSource.box.stock.map(row => String(row[0] || "").trim().toUpperCase()).filter(Boolean))].sort();
+      if (JSON.stringify(refs) !== JSON.stringify([...new Set(transfer.refs.map(ref => String(ref || "").trim().toUpperCase()).filter(Boolean))].sort())) return false;
+      const totalQty = oldSource.box.stock.reduce((sum,row)=>sum+Number(row[2]||0),0);
+      if (Number(transfer.qty) !== totalQty || Number(transfer.rows) !== oldSource.box.stock.length) return false;
+      continue;
+    }
+    if (transfer.type === "arrival-assigned") {
+      const oldArrival = (previous.arrivals || []).find(item => item && item.id === transfer.fromBox);
+      const newArrival = (next.arrivals || []).some(item => item && item.id === transfer.fromBox);
+      const newBox = findLogisticsBox(next, transfer.toBox);
+      const oldBox = findLogisticsBox(previous, transfer.toBox);
+      if (!oldArrival || newArrival || !newBox || oldBox || newBox.location !== transfer.to || !oldArrival.stock.length || JSON.stringify(newBox.box.stock) !== JSON.stringify(oldArrival.stock)) return false;
+      const refs = [...new Set(oldArrival.stock.map(row => String(row[0] || "").trim().toUpperCase()).filter(Boolean))].sort();
+      if (JSON.stringify(refs) !== JSON.stringify([...new Set(transfer.refs.map(ref => String(ref || "").trim().toUpperCase()).filter(Boolean))].sort())) return false;
+      const totalQty = oldArrival.stock.reduce((sum,row)=>sum+Number(row[2]||0),0);
+      if (Number(transfer.qty) !== totalQty || Number(transfer.rows) !== oldArrival.stock.length) return false;
+      continue;
+    }
+    if (transfer.type !== "box") continue;
+    const oldSource = findLogisticsBox(previous, transfer.fromBox), oldDestination = findLogisticsBox(previous, transfer.toBox);
+    const newSource = findLogisticsBox(next, transfer.fromBox), newDestination = findLogisticsBox(next, transfer.toBox);
+    if (!oldSource || !newSource || !newDestination || oldSource.location !== transfer.from || (oldDestination && oldDestination.location !== transfer.to) || newSource.location !== transfer.from || newDestination.location !== transfer.to || !oldSource.box.stock.length || newSource.box.stock.length !== 0) return false;
+    const refs = [...new Set(oldSource.box.stock.map(row => String(row[0] || "").trim().toUpperCase()).filter(Boolean))].sort();
+    if (JSON.stringify(refs) !== JSON.stringify([...new Set(transfer.refs.map(ref => String(ref || "").trim().toUpperCase()).filter(Boolean))].sort())) return false;
+    const totalQty = oldSource.box.stock.reduce((sum,row)=>sum+Number(row[2]||0),0);
+    if (Number(transfer.qty) !== totalQty || Number(transfer.rows) !== oldSource.box.stock.length) return false;
+    const required = new Map();
+    for (const row of oldSource.box.stock) {
+      const key = String(row[0]||"").trim().toUpperCase() + "\0" + String(row[3]||"Conforme");
+      required.set(key, (required.get(key) || 0) + Number(row[2] || 0));
+    }
+    for (const [key, movedQty] of required) {
+      const [ref, status] = key.split("\0");
+      const match = newDestination.box.stock.find(item => String(item[0]||"").trim().toUpperCase()===ref && String(item[3]||"Conforme")===status);
+      const oldMatch = oldDestination ? oldDestination.box.stock.find(item => String(item[0]||"").trim().toUpperCase()===ref && String(item[3]||"Conforme")===status) : null;
+      if (!match || Number(match[2]||0) < movedQty + Number(oldMatch && oldMatch[2]||0)) return false;
+    }
+  }
+  return true;
+}
+
 function countTransfers(transfers) {
   const counts = /* @__PURE__ */ new Map();
   for (const transfer of transfers || []) {
@@ -1125,8 +1272,9 @@ function appStateView(state, user) {
     if (state.shared[key] !== void 0) shared[key] = state.shared[key];
     else if (key === "logi") {
       shared.logi = {
-        locations: [{ id: "usine", name: "Usine" }, { id: "depot1", name: "DZLINK 5" }, { id: "depot2", name: "DZLINK 4" }],
-        stock: { usine: [], depot1: [], depot2: [] },
+        locations: [{ id: "usine", name: "Usine" }, { id: "depot1", name: "DZLINK 5" }, { id: "depot2", name: "DZLINK 4" }, { id: "yard", name: "Yard" }],
+        stock: { usine: [], depot1: [], depot2: [], yard: [] },
+        boxes: { usine: [], depot1: [], depot2: [] }, containers: [],
         transfers: []
       };
     } else shared[key] = [];
@@ -1153,7 +1301,14 @@ function rowGroups(section, value, user) {
     return [{ section, scope: "shared", rows: value.map((item) => item.row) }];
   }
   if (section === "logi") {
-    return Object.entries(value.stock).map(([scope2, rows]) => ({ section, scope: scope2, rows }));
+    const groups = [];
+    for (const scope of LOGI_LOCATION_IDS) {
+      const rows = [...(value.stock && Array.isArray(value.stock[scope]) ? value.stock[scope] : [])];
+      for (const box of value.boxes && Array.isArray(value.boxes[scope]) ? value.boxes[scope] : []) if (box && Array.isArray(box.stock)) rows.push(...box.stock);
+      if (scope === "yard") for (const container of value.containers || []) for (const box of container && Array.isArray(container.boxes) ? container.boxes : []) if (box && Array.isArray(box.stock)) rows.push(...box.stock);
+      groups.push({ section, scope, rows });
+    }
+    return groups;
   }
   const scope = section === "triret" || section === "faux" ? user.userId : "shared";
   return [{ section, scope, rows: value }];
@@ -1241,6 +1396,19 @@ function applyTransferValidation(state, currentValue, nextValue, transfers) {
   for (const item of items) {
     if (item.sourceWasValidated) ensureLock(item.from, item.newSource);
     if (item.sourceWasValidated || item.destinationWasValidated) ensureLock(item.to, item.newDestination);
+  }
+  for (const transfer of transfers || []) {
+    if (!transfer || transfer.type !== "box") continue;
+    const oldSource = findLogisticsBox(currentValue, transfer.fromBox);
+    const newDestination = findLogisticsBox(nextValue, transfer.toBox);
+    if (!oldSource || !newDestination) continue;
+    for (const oldRow of oldSource.box.stock || []) {
+      if (!isLocked(transfer.from, oldRow)) continue;
+      const ref = String(oldRow[0] || "").trim().toUpperCase();
+      const status = String(oldRow[3] || "Conforme");
+      const destinationRow = newDestination.box.stock.find(row => String(row[0] || "").trim().toUpperCase() === ref && String(row[3] || "Conforme") === status);
+      ensureLock(transfer.to, destinationRow);
+    }
   }
 }
 function removeStaleRowLocks(locks, section, nextValue, user) {
@@ -1638,7 +1806,25 @@ async function appDataApi(request, env) {
       return jsonResponse({ error: "Logistics transfer history cannot be changed or removed." }, 403);
     }
     const addedTransfers = sharedKeys.includes("logi") && Array.isArray(nextTransfers) ? insertedTransfers(previousLogistics.transfers, nextTransfers) : [];
-    if (addedTransfers.length && user.permissions.transferStock !== true) {
+    if (sharedKeys.includes("logi") && !validNewBoxTransfers(previousLogistics, body.state.shared.logi, addedTransfers)) return jsonResponse({ error: "Invalid box transfer operation." }, 400);
+    const removedBoxes = sharedKeys.includes("logi") ? removedLogisticsBoxes(previousLogistics, body.state.shared.logi) : [];
+    const transferredBoxIds = new Set(addedTransfers.filter(transfer => transfer && transfer.type === "arrival").map(transfer => transfer.fromBox));
+    const deletedBoxes = removedBoxes.filter(item => !transferredBoxIds.has(item.box.id));
+    if (deletedBoxes.some(item => (item.box.stock || []).length > 0)) {
+      return jsonResponse({ error: "A box containing stock cannot be deleted. Transfer or empty it first." }, 403);
+    }
+    if (deletedBoxes.length && user.role !== "master" && user.permissions.deleteLogiBox !== true) {
+      return jsonResponse({ error: "Permission to delete logistics boxes is required." }, 403);
+    }
+    if (addedTransfers.some(transfer => transfer && (transfer.type === "box" || transfer.type === "arrival")) && user.permissions.editValidatedRows !== true) {
+      for (const transfer of addedTransfers.filter(item => item && (item.type === "box" || item.type === "arrival"))) {
+        const source = findLogisticsBox(previousLogistics, transfer.fromBox);
+        if (source && (state.rowLocks || []).some(lock => lock.section === "logi" && lock.scope === transfer.from && source.box.stock.some(row => JSON.stringify(row) === JSON.stringify(lock.row)))) {
+          return jsonResponse({ error: "A box contains validated rows and cannot be transferred without the required permission." }, 403);
+        }
+      }
+    }
+    if (addedTransfers.length && user.role !== "master" && user.permissions.transferStock !== true) {
       return jsonResponse({ error: "Permission to transfer logistics stock is required." }, 403);
     }
     const allowedTransferRows = addedTransfers.length ? transferAllowance(addedTransfers) : null;
@@ -1728,6 +1914,13 @@ async function appDataApi(request, env) {
            AND EXISTS (SELECT 1 FROM app_state WHERE id = 'main' AND revision = ? AND state_json = ?)`
       ).bind(nextRevision, nextBaselineJson, now, user.sessionId, body.revision, nextRevision, stateJson)
     ];
+    const transferAuditResourceId = (transfer) => {
+      if (!transfer || typeof transfer !== "object") return "transfer:unknown";
+      if (transfer.type === "box") return `${String(transfer.fromBox || "box:unknown")} -> ${String(transfer.toBox || "box:unknown")}`;
+      if (transfer.type === "arrival") return `arrival:${String(transfer.toArrival || transfer.fromBox || "unknown")}`;
+      if (transfer.type === "arrival-assigned") return `arrival-assigned:${String(transfer.fromBox || "unknown")} -> ${String(transfer.toBox || "unknown")}`;
+      return `transfer:${String(transfer.ref || transfer.fromBox || "unknown")}`;
+    };
     const addConditionalAudit = /* @__PURE__ */ __name((action, resource, resourceId, metadata) => statements.push(
       env.DB.prepare(
         `INSERT INTO audit_log
@@ -1748,10 +1941,21 @@ async function appDataApi(request, env) {
     ), "addConditionalAudit");
     for (const section of changedSections) addConditionalAudit("data.update", "application_data", section, {});
     for (const transfer of addedTransfers.slice(0, 100)) {
-      addConditionalAudit("logistics.transfer", "logistics", transfer.ref, {
+      addConditionalAudit("logistics.transfer", "logistics", transferAuditResourceId(transfer), {
+        type: transfer.type || "reference",
         from: transfer.from,
         to: transfer.to,
+        fromBox: transfer.fromBox || null,
+        toBox: transfer.toBox || null,
+        rows: transfer.rows || null,
         quantity: Number(transfer.qty)
+      });
+    }
+    for (const item of deletedBoxes.slice(0, 100)) {
+      addConditionalAudit("logistics.box_deleted", "logistics", item.box.id, {
+        location: item.location,
+        number: item.box.number,
+        containerId: item.containerId || null
       });
     }
     const results = await env.DB.batch(statements);
@@ -1787,7 +1991,11 @@ function getValidationRows(state, user, section, scope) {
     return state.shared.mois || [];
   }
   if (section === "logi" && LOGI_LOCATION_IDS.has(scope)) {
-    return state.shared.logi && state.shared.logi.stock && state.shared.logi.stock[scope] || [];
+    const value = state.shared.logi || {};
+    const rows = [...(value.stock && Array.isArray(value.stock[scope]) ? value.stock[scope] : [])];
+    for (const box of value.boxes && Array.isArray(value.boxes[scope]) ? value.boxes[scope] : []) if (box && Array.isArray(box.stock)) rows.push(...box.stock);
+    if (scope === "yard") for (const container of value.containers || []) for (const box of container && Array.isArray(container.boxes) ? container.boxes : []) if (box && Array.isArray(box.stock)) rows.push(...box.stock);
+    return rows;
   }
   return null;
 }
@@ -2012,8 +2220,46 @@ async function monthlySynthesisApi(request, env) {
   }
   return jsonResponse({ error: "Application data changed in another session. Reload before generating the synthesis." }, 409);
 }
+
+async function logisticsQrApi(request, env) {
+  const url = new URL(request.url);
+  try {
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS logistics_qr_snapshots (token TEXT PRIMARY KEY, payload_json TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)`).run();
+  } catch (error) {
+    return jsonResponse({ error: "Temporary QR storage is unavailable." }, 503);
+  }
+  if (request.method === "POST" && url.pathname === "/api/logistics/qr") {
+    const user = await getSession(request, env);
+    if (!user) return jsonResponse({ error: "Authentication required." }, 401);
+    if (!sameOrigin(request)) return jsonResponse({ error: "Origin not allowed." }, 403);
+    const parsed = await readJson(request, 512 * 1024);
+    if (parsed.error) return parsed.error;
+    const payload = parsed.body?.payload;
+    if (!payload || typeof payload !== "object" || !Array.isArray(payload.content) || payload.content.length > 10000) return jsonResponse({ error: "Invalid QR payload." }, 400);
+    const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+    const created = new Date();
+    const expires = new Date(created.getTime() + 24 * 60 * 60 * 1000);
+    await env.DB.prepare("INSERT INTO logistics_qr_snapshots (token, payload_json, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(payload), created.toISOString(), expires.toISOString()).run();
+    await env.DB.prepare("DELETE FROM logistics_qr_snapshots WHERE expires_at < ?").bind(created.toISOString()).run();
+    return jsonResponse({ url: `${url.origin}/api/logistics/qr/${token}`, expiresAt: expires.toISOString() }, 201);
+  }
+  const match = url.pathname.match(/^\/api\/logistics\/qr\/([a-f0-9]{64})$/);
+  if (request.method === "GET" && match) {
+    const row = await env.DB.prepare("SELECT payload_json, expires_at FROM logistics_qr_snapshots WHERE token = ?").bind(match[1]).first();
+    if (!row || row.expires_at <= new Date().toISOString()) return new Response("<h1>QR expiré ou introuvable</h1><p>Veuillez scanner une étiquette plus récente.</p>", { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    let payload;
+    try { payload = JSON.parse(row.payload_json); } catch { return new Response("Données invalides", { status: 500 }); }
+    const esc = value => String(value ?? "").replace(/[&<>\"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+    const rows = payload.content.map(item => `<tr><td>${esc(item.reference)}</td><td>${esc(item.designation)}</td><td>${Number(item.quantity) || 0}</td><td>${esc(item.etat)}</td></tr>`).join("");
+    const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contenu box ${esc(payload.box)}</title><style>body{font:16px system-ui,sans-serif;margin:0;padding:20px;background:#f5f6f8;color:#20242a}.card{max-width:900px;margin:auto;background:white;padding:20px;border-radius:14px;box-shadow:0 2px 14px #0001}h1{margin:0 0 8px}p{color:#555}table{border-collapse:collapse;width:100%;margin-top:20px}th,td{padding:10px;border:1px solid #ddd;text-align:left}th{background:#f1f3f5}.expire{font-size:12px}</style><main class="card"><h1>Box ${esc(payload.box)}</h1><p>${esc(payload.address)}</p><p class="expire">Copie temporaire — expire le ${new Date(row.expires_at).toLocaleString("fr-FR")}</p><table><thead><tr><th>Référence</th><th>Désignation</th><th>Quantité</th><th>État</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Box vide</td></tr>'}</tbody></table></main></html>`;
+    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+  }
+  return jsonResponse({ error: "Not found." }, 404);
+}
+
 async function route(request, env) {
   const url = new URL(request.url);
+  if (url.pathname === "/api/logistics/qr" || url.pathname.startsWith("/api/logistics/qr/")) return logisticsQrApi(request, env);
   if (url.pathname === "/api/health" && request.method === "GET") {
     return jsonResponse({ ok: true, service: "synthese-qualite-api", stage: "server-data" });
   }

@@ -26,7 +26,7 @@ var VALID_PAGES = /* @__PURE__ */ new Set([
   "mois",
   "ref"
 ]);
-var VALID_PERMISSIONS = /* @__PURE__ */ new Set(["deleteRows", "deleteLogiBox", "exportData", "editValidatedRows", "transferStock", "createOperators", "viewAllOperators"]);
+var VALID_PERMISSIONS = /* @__PURE__ */ new Set(["deleteRows", "deleteLogiBox", "caisseAccess", "exportData", "editValidatedRows", "transferStock", "createOperators", "viewAllOperators"]);
 var LEGACY_PERMISSION_KEYS = {
   rebutDelete: "deleteRows",
   sharedExport: "exportData",
@@ -175,7 +175,7 @@ async function getSession(request, env) {
   const legacyManagerDefaults = row.role === "manager" && permissionRows.length === 0;
   const pages = row.role === "master" || legacyManagerDefaults ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => allowed.get(`page:${page}`) === true);
   const grants = {};
-  for (const permission of VALID_PERMISSIONS) grants[permission] = row.role === "master" || legacyManagerDefaults && permission !== "viewAllOperators" || allowed.get(permission) === true;
+  for (const permission of VALID_PERMISSIONS) grants[permission] = row.role === "master" || legacyManagerDefaults && permission !== "viewAllOperators" && permission !== "caisseAccess" || allowed.get(permission) === true;
   return {
     sessionId: row.session_id,
     userId: row.id,
@@ -260,7 +260,7 @@ async function loadProfile(env, userId) {
     role: apiRole(user.role),
     active: Number(user.active) === 1,
     pages: user.role === "master" || legacyManagerDefaults ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => permissions.get(`page:${page}`) === true),
-    permissions: Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, user.role === "master" || legacyManagerDefaults && key !== "viewAllOperators" || permissions.get(key) === true]))
+    permissions: Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, user.role === "master" || legacyManagerDefaults && key !== "viewAllOperators" && key !== "caisseAccess" || permissions.get(key) === true]))
   };
 }
 function validateLogin(login2) {
@@ -536,7 +536,7 @@ async function listUsers(request, env) {
     const permissionMap = new Map(grantRows.map((grant) => [normalizePermissionKey(grant.permission), Number(grant.allowed) === 1]));
     const legacyManagerDefaults = row.role === "manager" && grantRows.length === 0;
     item.pages = row.role === "master" || legacyManagerDefaults ? [...VALID_PAGES] : [...VALID_PAGES].filter((page) => permissionMap.get(`page:${page}`) === true);
-    item.permissions = Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, row.role === "master" || legacyManagerDefaults && key !== "viewAllOperators" || permissionMap.get(key) === true]));
+    item.permissions = Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, row.role === "master" || legacyManagerDefaults && key !== "viewAllOperators" && key !== "caisseAccess" || permissionMap.get(key) === true]));
     users.push(item);
   }
   return jsonResponse({ users });
@@ -647,7 +647,7 @@ async function updateUser(request, env, login2) {
     const snapshotRows = snapshotResult.results || [];
     const legacyManagerDefaults = target.role === "manager" && snapshotRows.length === 0;
     const beforePermissions = legacyManagerDefaults
-      ? Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, key !== "viewAllOperators"]))
+      ? Object.fromEntries([...VALID_PERMISSIONS].map((key) => [key, key !== "viewAllOperators" && key !== "caisseAccess"]))
       : Object.fromEntries(snapshotRows.filter((row) => VALID_PERMISSIONS.has(normalizePermissionKey(row.permission))).map((row) => [normalizePermissionKey(row.permission), Number(row.allowed) === 1]));
     const beforePages = legacyManagerDefaults
       ? [...VALID_PAGES]
@@ -1119,7 +1119,22 @@ function validRebutRows(rows) {
     return true;
   });
 }
+const CAISSE_FIELDS = ["pavillon", "voletAr", "porteAvd", "porteAvg", "capot", "basCaisse", "montant", "aileAvg", "aileAvd", "aileArd", "aileArg", "porteCoulissanteG", "porteCoulissanteD"];
+const CAISSE_TYPES = new Set(["VU", "L1", "L2", "F1H", "F500"]);
+function validCaisses(rows) {
+  if (!Array.isArray(rows) || rows.length > 10000) return false;
+  const ids = new Set();
+  for (const c of rows) {
+    if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.id !== "string" || !/^[0-9a-f-]{36}$/i.test(c.id) || ids.has(c.id) || typeof c.reference !== "string" || !c.reference.trim() || c.reference.length > 100 || typeof c.couleur !== "string" || !c.couleur.trim() || c.couleur.length > 80 || !CAISSE_TYPES.has(c.type) || !c.parts || typeof c.parts !== "object" || Array.isArray(c.parts)) return false;
+    if (c.etat !== void 0 && !["Conforme", "À cafuter", "À retoucher"].includes(c.etat)) return false;
+    if (CAISSE_FIELDS.some(k => (k === "porteCoulissanteG" || k === "porteCoulissanteD") && c.parts[k] === void 0 ? false : !["OK", "NOK"].includes(c.parts[k]))) return false;
+    if (Object.keys(c.parts).some(k => !CAISSE_FIELDS.includes(k))) return false;
+    ids.add(c.id);
+  }
+  return true;
+}
 function validLogistics(value) {
+  if (value.caisses !== void 0 && !validCaisses(value.caisses)) return false;
   if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.locations) || !value.stock || typeof value.stock !== "object" || Array.isArray(value.stock) || !Array.isArray(value.transfers) || value.transfers.length > 5e4) return false;
   const locationIds = new Set();
   if (value.locations.length !== LOGI_LOCATION_IDS.size || value.locations.some(location => {
@@ -1269,7 +1284,12 @@ function appStateView(state, user) {
   const personal = state.private[user.userId] || {};
   for (const [key, page] of Object.entries(SHARED_DATA_PAGES)) {
     if (!hasPageAccess(user, page)) continue;
-    if (state.shared[key] !== void 0) shared[key] = state.shared[key];
+    if (state.shared[key] !== void 0) {
+        if (key === "logi" && user.role !== "master" && user.permissions.caisseAccess !== true) {
+          shared[key] = { ...state.shared[key] };
+          delete shared[key].caisses;
+        } else shared[key] = state.shared[key];
+      }
     else if (key === "logi") {
       shared.logi = {
         locations: [{ id: "usine", name: "Usine" }, { id: "depot1", name: "DZLINK 5" }, { id: "depot2", name: "DZLINK 4" }, { id: "yard", name: "Yard" }],
@@ -1831,6 +1851,9 @@ async function appDataApi(request, env) {
     const changedSections = [];
     for (const key of sharedKeys) {
       const nextValue = body.state.shared[key];
+      if (key === "logi" && user.role !== "master" && user.permissions.caisseAccess !== true && Array.isArray(nextValue.caisses) && nextValue.caisses.length) {
+        return jsonResponse({ error: "Caisse permission required." }, 403);
+      }
       const baseValue = baseline.shared[key];
       const currentValue = currentView.shared[key];
       if (JSON.stringify(nextValue) === JSON.stringify(baseValue)) continue;
@@ -1848,7 +1871,9 @@ async function appDataApi(request, env) {
       if (user.permissions.deleteRows !== true && rowDeletionDetected(key, currentValue, nextValue)) {
         return jsonResponse({ error: "Permission to delete rows in shared tables is required." }, 403);
       }
-      state.shared[key] = nextValue;
+      state.shared[key] = key === "logi" && user.role !== "master" && user.permissions.caisseAccess !== true
+        ? { ...nextValue, caisses: Array.isArray(previousLogistics.caisses) ? previousLogistics.caisses : [] }
+        : nextValue;
       if (key === "logi" && addedTransfers.length) applyTransferValidation(state, currentValue, nextValue, addedTransfers);
       if (user.permissions.editValidatedRows === true) {
         state.rowLocks = removeStaleRowLocks(state.rowLocks, key, nextValue, user);
@@ -1890,7 +1915,7 @@ async function appDataApi(request, env) {
     const nextBaseline = readStoredAppState({ state_json: sessionState.baseline_json });
     for (const section of changedSections) {
       if (Object.prototype.hasOwnProperty.call(SHARED_DATA_PAGES, section)) {
-        nextBaseline.shared[section] = state.shared[section];
+        nextBaseline.shared[section] = appStateView(state, user).shared[section];
       } else {
         nextBaseline.private[user.userId][section] = state.private[user.userId][section];
       }
@@ -2221,45 +2246,8 @@ async function monthlySynthesisApi(request, env) {
   return jsonResponse({ error: "Application data changed in another session. Reload before generating the synthesis." }, 409);
 }
 
-async function logisticsQrApi(request, env) {
-  const url = new URL(request.url);
-  try {
-    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS logistics_qr_snapshots (token TEXT PRIMARY KEY, payload_json TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)`).run();
-  } catch (error) {
-    return jsonResponse({ error: "Temporary QR storage is unavailable." }, 503);
-  }
-  if (request.method === "POST" && url.pathname === "/api/logistics/qr") {
-    const user = await getSession(request, env);
-    if (!user) return jsonResponse({ error: "Authentication required." }, 401);
-    if (!sameOrigin(request)) return jsonResponse({ error: "Origin not allowed." }, 403);
-    const parsed = await readJson(request, 512 * 1024);
-    if (parsed.error) return parsed.error;
-    const payload = parsed.body?.payload;
-    if (!payload || typeof payload !== "object" || !Array.isArray(payload.content) || payload.content.length > 10000) return jsonResponse({ error: "Invalid QR payload." }, 400);
-    const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
-    const created = new Date();
-    const expires = new Date(created.getTime() + 24 * 60 * 60 * 1000);
-    await env.DB.prepare("INSERT INTO logistics_qr_snapshots (token, payload_json, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(token, JSON.stringify(payload), created.toISOString(), expires.toISOString()).run();
-    await env.DB.prepare("DELETE FROM logistics_qr_snapshots WHERE expires_at < ?").bind(created.toISOString()).run();
-    return jsonResponse({ url: `${url.origin}/api/logistics/qr/${token}`, expiresAt: expires.toISOString() }, 201);
-  }
-  const match = url.pathname.match(/^\/api\/logistics\/qr\/([a-f0-9]{64})$/);
-  if (request.method === "GET" && match) {
-    const row = await env.DB.prepare("SELECT payload_json, expires_at FROM logistics_qr_snapshots WHERE token = ?").bind(match[1]).first();
-    if (!row || row.expires_at <= new Date().toISOString()) return new Response("<h1>QR expiré ou introuvable</h1><p>Veuillez scanner une étiquette plus récente.</p>", { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    let payload;
-    try { payload = JSON.parse(row.payload_json); } catch { return new Response("Données invalides", { status: 500 }); }
-    const esc = value => String(value ?? "").replace(/[&<>\"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
-    const rows = payload.content.map(item => `<tr><td>${esc(item.reference)}</td><td>${esc(item.designation)}</td><td>${Number(item.quantity) || 0}</td><td>${esc(item.etat)}</td></tr>`).join("");
-    const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contenu box ${esc(payload.box)}</title><style>body{font:16px system-ui,sans-serif;margin:0;padding:20px;background:#f5f6f8;color:#20242a}.card{max-width:900px;margin:auto;background:white;padding:20px;border-radius:14px;box-shadow:0 2px 14px #0001}h1{margin:0 0 8px}p{color:#555}table{border-collapse:collapse;width:100%;margin-top:20px}th,td{padding:10px;border:1px solid #ddd;text-align:left}th{background:#f1f3f5}.expire{font-size:12px}</style><main class="card"><h1>Box ${esc(payload.box)}</h1><p>${esc(payload.address)}</p><p class="expire">Copie temporaire — expire le ${new Date(row.expires_at).toLocaleString("fr-FR")}</p><table><thead><tr><th>Référence</th><th>Désignation</th><th>Quantité</th><th>État</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Box vide</td></tr>'}</tbody></table></main></html>`;
-    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
-  }
-  return jsonResponse({ error: "Not found." }, 404);
-}
-
 async function route(request, env) {
   const url = new URL(request.url);
-  if (url.pathname === "/api/logistics/qr" || url.pathname.startsWith("/api/logistics/qr/")) return logisticsQrApi(request, env);
   if (url.pathname === "/api/health" && request.method === "GET") {
     return jsonResponse({ ok: true, service: "synthese-qualite-api", stage: "server-data" });
   }

@@ -5297,6 +5297,31 @@ html[data-design="classic"] #th {grid-column:1/-1;}
 }
 
         
+
+/* ---- Logistique visuelle : dépôts, conteneurs et boxes ---- */
+.logi-plan-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.logi-plan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.logi-box-card,.logi-container-card{position:relative;text-align:left;border:1px solid var(--br);border-radius:15px;padding:14px;background:linear-gradient(145deg,var(--card),var(--bg));color:var(--tx);box-shadow:var(--shadow);min-height:126px;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
+.logi-box-card:hover,.logi-container-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.10)}
+.logi-box-card .box-icon{font-size:28px;display:block;margin-bottom:8px}
+.logi-box-card strong,.logi-container-card strong{display:block;font-size:15px}
+.logi-box-card small,.logi-container-card small{display:block;color:var(--mut);margin-top:5px;line-height:1.45}
+.logi-box-card .box-count{position:absolute;right:12px;top:12px;border-radius:999px;padding:3px 8px;background:var(--soft);font-size:11px;font-weight:800}
+.logi-card-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.logi-card-actions button{min-height:30px;padding:5px 9px;font-size:11px}
+.logi-crumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--mut);font-size:12px;margin-bottom:10px}
+.logi-crumb button{padding:5px 9px;min-height:30px}
+.logi-address{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.logi-address span{border:1px solid var(--br);border-radius:9px;padding:6px 10px;font-size:12px;background:var(--soft)}
+.logi-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.logi-form-grid label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--mut)}
+.logi-form-grid label.wide{grid-column:1/-1}
+.logi-form-grid input,.logi-form-grid select,.logi-form-grid textarea{width:100%;min-height:40px;padding:9px;border:1px solid var(--br);border-radius:9px;background:var(--card);color:var(--tx);font:inherit}
+.logi-dialog-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 14px;flex-wrap:wrap}
+.logi-dialog-title{padding:14px 14px 0;margin:0}
+.logi-empty-plan{padding:28px 18px;text-align:center;border:1px dashed var(--br);border-radius:14px;color:var(--mut);background:var(--card)}
+@media(max-width:600px){.logi-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.logi-box-card,.logi-container-card{padding:11px;min-height:116px}.logi-form-grid{grid-template-columns:1fr}.logi-form-grid label.wide{grid-column:auto}}
+
 /* ---- Logistique : stock, transferts, scanner ---- */
 
         
@@ -5888,6 +5913,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   html{scroll-behavior:auto!important}
 }
 </style>
+<style id="caisse-module-style">.caisse-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}.caisse-card{min-width:0}.caisse-card-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.caisse-card-head label{display:flex;gap:8px;align-items:center;min-width:0;overflow-wrap:anywhere}.caisse-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0;font-size:12px}.caisse-analytics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}.caisse-dialog{width:min(680px,95vw);max-height:90vh;overflow:auto}.caisse-form-fields{padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.caisse-form-fields label{display:flex;flex-direction:column;gap:5px;font-weight:650;font-size:12px}.caisse-form-fields input,.caisse-form-fields select{width:100%;min-width:0}.caisse-form-actions{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--br)}@media(max-width:540px){.caisse-form-fields{grid-template-columns:1fr}}</style>
 </head>
 
 <body>
@@ -5967,6 +5993,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                 <input id="fTriImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
                 <input id="fRebutImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
                 <input id="fMoisImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
+                <input id="fFauxImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
                 <input id="fLogiImport" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
             </header>
             <main></main>
@@ -6019,25 +6046,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             </section>
             <div class="scanner-manual"><input id="scannerManual" type="text" inputmode="text" maxlength="80" placeholder="Ou saisir / coller une référence"><button type="button" onclick="submitManualScan()">Vérifier</button></div>
             <canvas id="scannerCanvas" hidden></canvas>
-            <p class="scanner-help">En synthèse, la référence doit exister dans DATAS. En logistique, la référence scannée est ajoutée au stock de l'emplacement (quantité incrémentée si déjà présente).</p>
-        </div>
-    </dialog>
-    <dialog id="transferDlg">
-        <h3>Transférer du stock</h3>
-        <div class="transfer-shell">
-            <div class="transfer-grid">
-                <label>Depuis<select id="transferFrom" onchange="refreshTransferRefs();updateTransferInfo()"></select></label>
-                <label>Vers<select id="transferTo" onchange="updateTransferInfo()"></select></label>
-                <label class="wide">Commentaire<input id="transferNote" placeholder="Optionnel"></label>
-            </div>
-            <div class="transfer-lines-head"><span>Références à transférer</span><button type="button" onclick="addTransferLine()">＋ Ajouter une référence</button></div>
-            <div id="transferLines" class="transfer-lines"></div>
-            <datalist id="transferRefs"></datalist>
-            <p id="transferInfo" class="note"></p>
-            <div class="transfer-actions">
-                <button type="button" onclick="closeTransfer()">Annuler</button>
-                <button type="button" onclick="doTransfer()">✓ Valider les transferts</button>
-            </div>
+            <p class="scanner-help">En synthèse, la référence doit exister dans DATAS. En logistique, ouvrez d’abord un box : la référence scannée y est ajoutée (quantité incrémentée si elle y est déjà, état Conforme).</p>
         </div>
     </dialog>
     <script>
@@ -6202,15 +6211,52 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         }
         const REF_CACHE = new ReferenceCache(100);
         const REF_SEARCH_TTL = 5 * 60 * 1000, REF_SEARCH_PENDING = new Map();
+        function normalizeRefRow(d) {
+            if (Array.isArray(d)) return [String(d[0] ?? ''), String(d[1] ?? ''), String(d[2] ?? '')];
+            if (d && typeof d === 'object') {
+                return [
+                    String(d.reference ?? d.ref ?? d.Référence ?? d[0] ?? ''),
+                    String(d.designation ?? d.des ?? d.Désignation ?? d[1] ?? ''),
+                    String(d.type ?? d.Type ?? d[2] ?? '')
+                ];
+            }
+            return ['', '', ''];
+        }
+        function localRefSearch(q, field) {
+            const needle = String(q || '').toLowerCase();
+            if (!needle) return [];
+            const out = [], seen = new Set();
+            for (const raw of (Array.isArray(S.datas) ? S.datas : [])) {
+                const d = normalizeRefRow(raw);
+                const a = d[0].toLowerCase(), b = d[1].toLowerCase();
+                const ok = field === 'designation' ? b.includes(needle) : (a.includes(needle) || a.endsWith(needle));
+                if (!ok) continue;
+                const k = a + '|' + b;
+                if (seen.has(k)) continue;
+                seen.add(k);
+                out.push(d);
+                if (out.length >= 300) break;
+            }
+            return out;
+        }
         async function refApiSearch(q, field) {
             const key = (field || '') + ':' + q, hit = REF_CACHE.get(key);
-            if (hit && Date.now() - hit.t < REF_SEARCH_TTL) return hit.v;
+            if (hit && Date.now() - hit.t < REF_SEARCH_TTL) return hit.v.map(normalizeRefRow);
             if (REF_SEARCH_PENDING.has(key)) return REF_SEARCH_PENDING.get(key);
             const p = (async () => {
-                const res = await serverApi(`/api/references/search?q=${encodeURIComponent(q)}${field ? '&field=' + field + '&limit=300' : ''}`);
-                const list = Array.isArray(res) ? res : (res.references || res.datas || []);
-                REF_CACHE.set(key, {t: Date.now(), v: list});
-                return list;
+                try {
+                    const res = await serverApi(`/api/references/search?q=${encodeURIComponent(q)}${field ? '&field=' + field + '&limit=300' : ''}`);
+                    const list = (Array.isArray(res) ? res : (res.references || res.datas || [])).map(normalizeRefRow);
+                    if (list.length) {
+                        REF_CACHE.set(key, {t: Date.now(), v: list});
+                        return list;
+                    }
+                } catch (error) {
+                    console.warn('Recherche référentiel serveur indisponible, repli local.', error);
+                }
+                const local = localRefSearch(q, field);
+                REF_CACHE.set(key, {t: Date.now(), v: local});
+                return local;
             })();
             REF_SEARCH_PENDING.set(key, p);
             try {return await p} finally {REF_SEARCH_PENDING.delete(key)}
@@ -6218,7 +6264,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         async function refApiLookup(reference) {const res = await serverApi(`/api/references/lookup?reference=${encodeURIComponent(reference)}`); return res.matches || [];}
         async function refApiList(offset = 0, limit = 20000) {const res = await serverApi(`/api/references?offset=${offset}&limit=${limit}`); return Array.isArray(res) ? res : (res.references || res.datas || []);}
         async function refApiRestore() {await serverApi('/api/references/restore', {method: 'POST'}); REF_CACHE.invalidate();}
-        let S = {listing: [], datas: [], triret: [], rebut: [], faux: [], mois: [], rowLocks: [], seuil: 6, logi: {locations: [{id: 'usine', name: 'Usine'}, {id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}], stock: {usine: [], depot1: [], depot2: []}, transfers: []}}, tab = 'dash', F = {}, FM = {}, charts = [];
+        let S = {listing: [], datas: [], triret: [], rebut: [], faux: [], mois: [], rowLocks: [], seuil: 6, logi: {locations: [{id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}, {id: 'yard', name: 'Yard'}, {id: 'usine', name: 'Usine'}], stock: {usine: [], depot1: [], depot2: [], yard: []}, boxes: {usine: [], depot1: [], depot2: []}, containers: [], transfers: [], arrivals: []}}, tab = 'dash', F = {}, FM = {}, charts = [];
         const SERVER_ROW_IDS = new WeakMap();
         let SERVER_DATA_REVISION = 0, SERVER_SAVE_QUEUE = Promise.resolve(), SERVER_SAVE_BLOCKED = false, SERVER_SAVE_PENDING = 0, SERVER_SYNC_BUSY = false;
         const save = () => {
@@ -6237,7 +6283,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             ['localhost', '127.0.0.1', '::1'].includes(location.hostname)
             && new URLSearchParams(location.search).get('local-auth') === '1'
         );
-        const PAGES = [['triret', 'Tri / Retouche'], ['rebut', 'Rebut'], ['faux', 'Réf. fausses'], ['logi', 'Logistique'], ['dash', 'Tableau de bord'], ['dashm', 'Dashboard mensuel'], ['mois', 'Synthèse mensuelle'], ['ref', 'Référentiel DATAS']];
+        const PAGES = [['triret', 'Tri / Retouche'], ['rebut', 'Rebut'], ['faux', 'Correcteur de Références'], ['logi', 'Logistique'], ['dash', 'Tableau de bord'], ['dashm', 'Dashboard mensuel'], ['mois', 'Synthèse mensuelle'], ['ref', 'Référentiel DATAS']];
         const OP_PAGES = ['triret', 'rebut', 'faux'];
         const SHA_K = [], SHA_H = [];
         (function () {let n = 2, c = 0; while (c < 64) {let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) {p = false; break} if (p) {if (c < 8) SHA_H[c] = Math.floor((Math.sqrt(n) % 1) * 4294967296); SHA_K[c] = Math.floor((Math.cbrt(n) % 1) * 4294967296); c++} n++}})();
@@ -6294,7 +6340,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             return `<button type="button" class="row-validation${validated ? ' is-validated' : ''}"${locked ? ' disabled title="Ligne verrouillée"' : ''} onclick="setRowValidation('${section}','${scope}',${index})">${validated ? '✅ Validée' : '✅ Valider'}</button>`;
         }
         async function setRowValidation(section, scope, index) {
-            const rows = section === 'logi' ? logiRows(scope) : S[section];
+            const rows = section === 'logi' ? logiAllRows(scope) : S[section];
             const row = rows && rows[index];
             if (!row) return;
             const validated = !rowIsValidated(section, section === 'triret' || section === 'faux' ? 'session' : section === 'logi' ? scope : 'shared', row);
@@ -6362,9 +6408,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             SERVER_DATA_READY = false;
             S.triret = []; S.rebut = []; S.faux = []; S.mois = []; S.datas = []; S.rowLocks = [];
             S.logi = {
-                locations: [{id: 'usine', name: 'Usine'}, {id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}],
-                stock: {usine: [], depot1: [], depot2: []},
-                transfers: []
+                locations: [{id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}, {id: 'yard', name: 'Yard'}, {id: 'usine', name: 'Usine'}],
+                stock: {usine: [], depot1: [], depot2: [], yard: []},
+                boxes: {usine: [], depot1: [], depot2: []},
+                containers: [],
+                transfers: [],
+                arrivals: []
             };
             const shared = result.state && result.state.shared || {};
             if (Array.isArray(shared.datas)) S.datas = shared.datas;
@@ -6381,6 +6430,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             }
             if (Array.isArray(shared.mois)) S.mois = shared.mois;
             if (shared.logi && typeof shared.logi === 'object') S.logi = shared.logi;
+            initLogiBoxModel();
+            syncLogiNav();
             SERVER_DATA_REVISION = result.revision;
             SERVER_SAVE_BLOCKED = false;
             SERVER_DATA_READY = true;
@@ -6713,7 +6764,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             if (SERVER_AUTH_MODE) {
                 SERVER_DATA_READY = false;
                 S.triret = []; S.rebut = []; S.faux = []; S.mois = []; S.datas = []; S.rowLocks = [];
-                S.logi = {locations: [{id: 'usine', name: 'Usine'}, {id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}], stock: {usine: [], depot1: [], depot2: []}, transfers: []};
+                S.logi = {locations: [{id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}, {id: 'yard', name: 'Yard'}, {id: 'usine', name: 'Usine'}], stock: {usine: [], depot1: [], depot2: [], yard: []}, boxes: {usine: [], depot1: [], depot2: []}, containers: [], transfers: [], arrivals: []};
             }
             ME = null; lastCreated = null; Object.values(SEL).forEach(s => {s.on = false; s.rows.clear()}); render();
         }
@@ -6730,6 +6781,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         ];
         const SS_ACTIONS = [
             ['deleteRows', '🗑', 'Supprimer des lignes', 'Dans tous les tableaux sauf Tri / Retouche'],
+            ['caisseAccess', '🚗', 'Accès Caisses', 'Accéder au module Caisses et gérer ses fiches'],
+            ['deleteLogiBox', '📦', 'Supprimer un box', 'Supprimer uniquement un box vide, sans stock'],
             ['exportData', '⬇', 'Exporter en Excel', 'Rebut, Synthèse mensuelle et Logistique'],
             ['editValidatedRows', '✏️', 'Corriger les lignes validées', 'Modifier une ligne déjà validée'],
             ['transferStock', '🔁', 'Transférer du stock', 'Entre emplacements logistiques'],
@@ -6737,7 +6790,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             ['viewAllOperators', '◉', 'Consulter tous les opérateurs', 'Autorise l’affichage de tous les comptes opérateur, même créés par d’autres Managers']
         ];
         const SS_PRESETS = [
-            ['atelier', 'Atelier', 'Saisie : Tri / Retouche, Rebut, Réf. fausses', ['triret', 'rebut', 'faux'], []],
+            ['atelier', 'Atelier', 'Saisie : Tri / Retouche, Rebut, Correcteur de Références', ['triret', 'rebut', 'faux'], []],
             ['logistique', 'Logistique', 'Page Logistique, transferts de stock et exports', ['logi'], ['transferStock', 'exportData']],
             ['pilotage', 'Pilotage', 'Tableau de bord, Dashboard mensuel, Synthèse mensuelle', ['dash', 'dashm', 'mois'], ['exportData']],
             ['etendu', 'Opérateur étendu', 'Toutes les pages et toutes les actions', PAGES.map(p => p[0]), SS_ACTIONS.map(a => a[0])]
@@ -7034,10 +7087,11 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
             if (!Array.isArray(S.rowLocks)) S.rowLocks = [];
             delete S.listing; S.rebut.forEach(r => {while (r.length < 11) r.push('')}); S.triret.forEach(r => {while (r.length < 9) r.push('')});
             if (!S.logi || typeof S.logi !== 'object') S.logi = {locations: [], stock: {}, transfers: []};
-            const canonicalLocations = [{id: 'usine', name: 'Usine'}, {id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}];
+            const canonicalLocations = [{id: 'depot1', name: 'DZLINK 5'}, {id: 'depot2', name: 'DZLINK 4'}, {id: 'yard', name: 'Yard'}, {id: 'usine', name: 'Usine'}];
             if (!Array.isArray(S.logi.locations) || !S.logi.locations.length) S.logi.locations = canonicalLocations.map(loc => ({...loc}));
             if (!S.logi.stock || typeof S.logi.stock !== 'object') S.logi.stock = {};
             if (!Array.isArray(S.logi.transfers)) S.logi.transfers = [];
+            if (!Array.isArray(S.logi.arrivals)) S.logi.arrivals = []; // zone tampon indépendante des boxes et conteneurs
             const canonicalIds = new Set(canonicalLocations.map(loc => loc.id));
             let regroupedRows = 0;
             Object.keys(S.logi.stock).forEach(id => {
@@ -7065,6 +7119,7 @@ ${SERVER_AUTH_MODE ? '<div class="ss-sub">Comptes, droits et connexions sont gé
                     return row;
                 });
             });
+            initLogiBoxModel();
             syncLogiNav();
             if (!SERVER_AUTH_MODE || SERVER_DATA_READY) save();
             setSidebarCollapsed(sidebarCollapsed); render(); if (!SERVER_AUTH_MODE && isManager()) alert('Référentiel vide : utilisez « Importer Excel » (feuille DATAS).')
@@ -7267,41 +7322,413 @@ ${rowFilterMarkup(t)}
             }
             return `<input spellcheck="true" lang="fr" value="${esc(r[j])}" ${a}${j === c.ro || disabled ? ' readonly' : ''}>`
         };
-        /* ---- Références fausses (CorrigerReferences : plus longue sous-chaîne commune) ---- */
-        function lcs(a, b) {
-            let m = 0, p = new Array(b.length + 1).fill(0); for (let i = 1; i <= a.length; i++) {
-                const q = new Array(b.length + 1).fill(0);
-                for (let j = 1; j <= b.length; j++)if (a[i - 1] === b[j - 1]) {q[j] = p[j - 1] + 1; if (q[j] > m) m = q[j]} p = q
-            } return m
+        /* ---- Références fausses (moteur type VBA CorrectionReferences) ---- */
+        /* Portage fidèle du scoring VBA :
+           1) Exact après normalisation (A-Z0-9) → CONFORME
+           2) Candidats ratio caractères communs ≥ 70 %
+           3) Score 0-100 : 35 % ratio + 30 % sous-chaîne consécutive + 20 % LCS + 15 % (1−Levenshtein)
+              +5 si ≥ 7 car. consécutifs, + bonus fréquence inventaire
+           4) HAUTE (score ≥ 80 et marge ≥ 5) → auto ; MOYENNE (≥ 65) / FAIBLE → proposition
+        */
+        const REF_CORR = {
+            SEUIL_RATIO: 0.7,
+            SEUIL_CONSECUTIF: 7,
+            SCORE_HAUTE: 80,
+            SCORE_MOYENNE: 65,
+            MARGE_MIN: 5,
+            AUTO_HAUTE: true,
+            NB_TOP: 3
+        };
+        function refNormaliser(v) {
+            const s = String(v ?? '').toUpperCase();
+            let r = '';
+            for (let i = 0; i < s.length; i++) {
+                const c = s.charCodeAt(i);
+                if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90)) r += s[i];
+            }
+            return r;
+        }
+        function refIdxCar(c) {
+            if (c >= 48 && c <= 57) return c - 48;
+            if (c >= 65 && c <= 90) return c - 55;
+            return -1;
+        }
+        function refCharCounts(s) {
+            const cs = new Array(36).fill(0);
+            for (let i = 0; i < s.length; i++) {
+                const k = refIdxCar(s.charCodeAt(i));
+                if (k >= 0) cs[k]++;
+            }
+            return cs;
+        }
+        function refPlusLongueSousChaine(a, b) {
+            const la = a.length, lb = b.length;
+            let best = 0, p = new Array(lb + 1).fill(0), c = new Array(lb + 1).fill(0);
+            for (let i = 1; i <= la; i++) {
+                for (let j = 1; j <= lb; j++) {
+                    if (a[i - 1] === b[j - 1]) {
+                        c[j] = p[j - 1] + 1;
+                        if (c[j] > best) best = c[j];
+                    } else c[j] = 0;
+                }
+                const tmp = p; p = c; c = tmp;
+                c.fill(0);
+            }
+            return best;
+        }
+        function refPlusLongueSousSequence(a, b) {
+            const la = a.length, lb = b.length;
+            let p = new Array(lb + 1).fill(0), c = new Array(lb + 1).fill(0);
+            for (let i = 1; i <= la; i++) {
+                c[0] = 0;
+                for (let j = 1; j <= lb; j++) {
+                    if (a[i - 1] === b[j - 1]) c[j] = p[j - 1] + 1;
+                    else c[j] = p[j] >= c[j - 1] ? p[j] : c[j - 1];
+                }
+                const tmp = p; p = c; c = tmp;
+            }
+            return p[lb];
+        }
+        function refLevenshtein(a, b) {
+            const la = a.length, lb = b.length;
+            let p = new Array(lb + 1), c = new Array(lb + 1);
+            for (let j = 0; j <= lb; j++) p[j] = j;
+            for (let i = 1; i <= la; i++) {
+                c[0] = i;
+                for (let j = 1; j <= lb; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    let m = p[j] + 1;
+                    if (c[j - 1] + 1 < m) m = c[j - 1] + 1;
+                    if (p[j - 1] + cost < m) m = p[j - 1] + cost;
+                    c[j] = m;
+                }
+                const tmp = p; p = c; c = tmp;
+            }
+            return p[lb];
+        }
+        function refJaroWinkler(s1, s2) {
+            if (s1 === s2) return 1;
+            const len1 = s1.length, len2 = s2.length;
+            if (!len1 || !len2) return 0;
+            const matchDist = Math.max(0, Math.floor(Math.max(len1, len2) / 2) - 1);
+            const m1 = new Array(len1).fill(false), m2 = new Array(len2).fill(false);
+            let matches = 0, transpositions = 0;
+            for (let i = 0; i < len1; i++) {
+                const start = Math.max(0, i - matchDist), end = Math.min(i + matchDist + 1, len2);
+                for (let j = start; j < end; j++) {
+                    if (m2[j] || s1[i] !== s2[j]) continue;
+                    m1[i] = m2[j] = true; matches++; break;
+                }
+            }
+            if (!matches) return 0;
+            let k = 0;
+            for (let i = 0; i < len1; i++) {
+                if (!m1[i]) continue;
+                while (!m2[k]) k++;
+                if (s1[i] !== s2[k]) transpositions++;
+                k++;
+            }
+            const jaro = (matches / len1 + matches / len2 + (matches - transpositions / 2) / matches) / 3;
+            let prefix = 0;
+            const maxP = Math.min(4, len1, len2);
+            while (prefix < maxP && s1[prefix] === s2[prefix]) prefix++;
+            return jaro + prefix * 0.1 * (1 - jaro);
+        }
+        function refDigitRuns(s) {
+            const runs = [];
+            let cur = '';
+            for (let i = 0; i < s.length; i++) {
+                const ch = s[i];
+                if (ch >= '0' && ch <= '9') cur += ch;
+                else { if (cur.length >= 2) runs.push(cur); cur = ''; }
+            }
+            if (cur.length >= 2) runs.push(cur);
+            return runs;
+        }
+        function refEvaluer(s, refKey, refOrig, refDes, refCnt, refFreq) {
+            const nRef = refKey.length;
+            const ls = s.length;
+            const cs = refCharCounts(s);
+            const dist = [];
+            for (let k = 0; k < 36; k++) if (cs[k] > 0) dist.push(k);
+
+            let best = 0;
+            const rat = new Array(nRef).fill(0);
+            for (let i = 0; i < nRef; i++) {
+                const lr = refKey[i].length;
+                const mx = Math.max(lr, ls), mn = Math.min(lr, ls);
+                if (mn / mx >= REF_CORR.SEUIL_RATIO - 1e-9) {
+                    let inter = 0;
+                    for (const k of dist) {
+                        const c2 = refCnt[i][k];
+                        inter += cs[k] < c2 ? cs[k] : c2;
+                    }
+                    rat[i] = inter / mx;
+                    if (rat[i] > best) best = rat[i];
+                }
+            }
+            if (best < REF_CORR.SEUIL_RATIO - 1e-9) {
+                return { statut: 'SANS_MATCH' };
+            }
+
+            const cI = [];
+            for (let i = 0; i < nRef; i++) {
+                if (rat[i] >= REF_CORR.SEUIL_RATIO - 1e-9 && rat[i] >= best - 0.15) cI.push(i);
+            }
+
+            const topS = [-1, -1, -1], topI = [0, 0, 0], topC = [0, 0, 0];
+            for (const i of cI) {
+                const t = refKey[i];
+                const lr = t.length;
+                const mxl = Math.max(lr, ls);
+                const subs = refPlusLongueSousChaine(s, t);
+                const lcs = refPlusLongueSousSequence(s, t);
+                const lev = refLevenshtein(s, t);
+                const jw = refJaroWinkler(s, t);
+                // Score avancé (base VBA + Jaro-Winkler + runs numériques)
+                // 25% ratio car. · 22% sous-chaîne consécutive · 15% LCS · 12% Levenshtein · 18% Jaro-Winkler · 8% préfixe
+                let prefix = 0;
+                const limP = Math.min(s.length, t.length);
+                while (prefix < limP && s[prefix] === t[prefix]) prefix++;
+                const prefixRatio = limP ? prefix / Math.max(s.length, t.length) : 0;
+                let sc = 100 * (
+                    0.25 * rat[i] +
+                    0.22 * (subs / mxl) +
+                    0.15 * (lcs / mxl) +
+                    0.12 * (1 - lev / mxl) +
+                    0.18 * jw +
+                    0.08 * prefixRatio
+                );
+                if (subs >= REF_CORR.SEUIL_CONSECUTIF) sc += 5;
+                if (subs >= 10) sc += 2;
+                // Bonus si une séquence numérique significative est partagée (ex. 12345 dans les deux)
+                const runsS = refDigitRuns(s), runsT = new Set(refDigitRuns(t));
+                for (const run of runsS) {
+                    if (runsT.has(run) && run.length >= 3) { sc += Math.min(4, run.length - 1); break; }
+                }
+                // Pénalité écart de longueur fort
+                const lenDiff = Math.abs(s.length - t.length) / Math.max(s.length, t.length);
+                if (lenDiff > 0.35) sc -= 6 * (lenDiff - 0.35);
+                const freq = refFreq[i] || 0;
+                sc += freq > 50 ? 1.5 : freq / 40;
+                if (sc > 100) sc = 100;
+                if (sc < 0) sc = 0;
+
+                if (sc > topS[2]) {
+                    let p = 2;
+                    while (p > 0 && sc > topS[p - 1]) {
+                        topS[p] = topS[p - 1]; topI[p] = topI[p - 1]; topC[p] = topC[p - 1];
+                        p--;
+                    }
+                    topS[p] = sc; topI[p] = i; topC[p] = subs;
+                }
+            }
+
+            const marge = topS[1] < 0 ? 100 : topS[0] - topS[1];
+            let niv;
+            if (topS[0] >= REF_CORR.SCORE_HAUTE && marge >= REF_CORR.MARGE_MIN) niv = 'HAUTE';
+            else if (topS[0] >= REF_CORR.SCORE_MOYENNE) niv = 'MOYENNE';
+            else niv = 'FAIBLE';
+
+            const parts = [];
+            for (let j = 0; j < 3; j++) {
+                if (topS[j] >= 0) parts.push(`${refOrig[topI[j]]} (${Math.round(topS[j])} pts, ${topC[j]} consec.)`);
+            }
+            const topTxt = parts.join('  |  ') + (marge < 100 ? `  [marge ${marge.toFixed(1)}]` : '');
+
+            const cands = [];
+            for (let j = 0; j < 3; j++) {
+                if (topS[j] >= 0) {
+                    cands.push({
+                        ref: refOrig[topI[j]],
+                        des: refDes[topI[j]] ?? '',
+                        score: Math.round(topS[j] * 10) / 10,
+                        consec: topC[j]
+                    });
+                }
+            }
+            return {
+                statut: 'OK',
+                prop: refOrig[topI[0]],
+                score: Math.round(topS[0] * 10) / 10,
+                niv,
+                top: topTxt,
+                des: refDes[topI[0]] ?? '',
+                cands
+            };
+        }
+
+        function applyFauxCandidate(rowIndex, candIndex) {
+            const r = S.faux[rowIndex];
+            if (!r || !Array.isArray(r[4]) || !r[4][candIndex]) return;
+            const c = r[4][candIndex];
+            r[1] = c.ref;
+            r[2] = c.des;
+            r[3] = `${c.score} · CHOIX`;
+            save();
+            render();
         }
         async function fix() {
-            const nm = $('#nm').checked, t = +$('#seuil').value || 6, norm = s => nm ? String(s).replace(/\s/g, '').toUpperCase() : String(s); S.seuil = t;
-            /* Clés d'indexation : tout bloc de t caractères (erreur au bord) + préfixe p / suffixe t-p (erreur au milieu) */
-            const keys = s => {
-                const o = []; if (s.length < t) return o; for (let i = 0; i + t <= s.length; i++)o.push('g' + s.substr(i, t));
-                for (let p = 0; p <= t; p++)o.push('p' + p + '|' + s.slice(0, p) + '|' + (t > p ? s.slice(s.length - (t - p)) : '')); return o
-            };
-            const score = (a, b) => {const m = Math.min(a.length, b.length); let p = 0, s = 0; while (p < m && a[p] === b[p]) p++; while (s < m - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++; const l = lcs(a, b); return [Math.max(l, p + s), l]};
-            const refs = [], ks = [], seen = new Set(), ix = new Map();
-            const allRefs = await refApiList(0, 20000);
+            const t0 = performance.now();
+            const allRefs = await refApiList(0, 50000);
+            if (!allRefs || !allRefs.length) {
+                return alert('Référentiel DATAS vide. Importez d’abord la feuille DATAS.');
+            }
+
+            // Chargement référentiel (clés normalisées uniques)
+            const dRef = new Map();
+            const refKey = [], refOrig = [], refDes = [], refCnt = [], refFreq = [];
             for (const d of allRefs) {
-                const k = norm(d[0]); if (seen.has(k)) continue; seen.add(k); const n = refs.push(d) - 1; ks.push(k);
-                for (const key of new Set(keys(k))) {let a = ix.get(key); if (!a) ix.set(key, a = []); a.push(n)}
+                const k = refNormaliser(d[0]);
+                if (!k || dRef.has(k)) continue;
+                const n = refKey.length;
+                dRef.set(k, n);
+                refKey.push(k);
+                refOrig.push(d[0]);
+                refDes.push(d[1] ?? '');
+                refCnt.push(refCharCounts(k));
+                refFreq.push(0);
             }
+            if (!refKey.length) return alert('Référentiel illisible.');
+
+            // Fréquence dans l’inventaire à corriger (départage)
             for (const r of S.faux) {
-                const f = norm(r[0]); if (!f) continue; const c = new Set();
-                for (const key of keys(f)) for (const i of ix.get(key) || []) c.add(i);
-                let best = 0, bl = 0, bi = -1; for (const i of c) {const [s, l] = score(f, ks[i]); if (s > best || (s === best && (l > bl || (l === bl && i < bi)))) {best = s; bl = l; bi = i} }
-                if (bi >= 0 && best >= t) {r[1] = refs[bi][0]; r[2] = refs[bi][1]; r[3] = best} else {r[1] = 'Aucune correspondance fiable'; r[2] = ''; r[3] = ''}
+                const k = refNormaliser(r[0]);
+                if (k && dRef.has(k)) refFreq[dRef.get(k)]++;
             }
-            save(); render()
+
+            const cache = new Map();
+            const stats = {};
+            let n = 0;
+            for (const r of S.faux) {
+                n++;
+                const raw = r[0];
+                const k = refNormaliser(raw);
+                if (!k) {
+                    r[1] = ''; r[2] = ''; r[3] = 'VIDE'; r[4] = [];
+                    stats.VIDE = (stats.VIDE || 0) + 1;
+                    continue;
+                }
+                if (dRef.has(k)) {
+                    const idx = dRef.get(k);
+                    r[1] = refOrig[idx];
+                    r[2] = refDes[idx];
+                    r[4] = [];
+                    if (String(raw) === String(refOrig[idx])) {
+                        r[3] = '100 · CONFORME';
+                        stats.CONFORME = (stats.CONFORME || 0) + 1;
+                    } else {
+                        r[3] = '100 · CONFORME_NORMALISE';
+                        stats.CONFORME_NORMALISE = (stats.CONFORME_NORMALISE || 0) + 1;
+                    }
+                    continue;
+                }
+                let ev = cache.get(k);
+                if (!ev) {
+                    ev = refEvaluer(k, refKey, refOrig, refDes, refCnt, refFreq);
+                    cache.set(k, ev);
+                }
+                if (ev.statut === 'SANS_MATCH') {
+                    r[1] = 'Aucune correspondance fiable';
+                    r[2] = '';
+                    r[3] = 'SANS_MATCH';
+                    r[4] = [];
+                    stats.SANS_MATCH = (stats.SANS_MATCH || 0) + 1;
+                } else {
+                    r[1] = ev.prop;
+                    r[2] = ev.des;
+                    r[3] = `${ev.score} · ${ev.niv}`;
+                    r[4] = ev.cands || [];
+                    if (REF_CORR.AUTO_HAUTE && ev.niv === 'HAUTE') {
+                        stats.CORRIGEE_AUTO = (stats.CORRIGEE_AUTO || 0) + 1;
+                    } else {
+                        stats.A_VALIDER = (stats.A_VALIDER || 0) + 1;
+                    }
+                }
+            }
+
+            S.seuil = S.seuil || 6;
+            save();
+            render();
+            const sec = ((performance.now() - t0) / 1000).toFixed(1);
+            const lines = Object.keys(stats).map(k => `${k} : ${stats[k]}`);
+            alert(`Terminé en ${sec} s sur ${n} ligne(s).\n\n${lines.join('\n')}\n\nHAUTE → corrigée automatiquement.\nMOYENNE / FAIBLE → choisissez parmi les candidats proposés (liste déroulante).`);
+        }
+        /* ---- Import / Export Excel — Correcteur de Références ---- */
+        /* ---- Import / Export Excel — Correcteur de Références ---- */
+        const fauxReferenceHeaders = new Set(['ref', 'reference', 'references']);
+        async function importFauxFiles(fileList) {
+            const files = Array.from(fileList || []);
+            if (!files.length) return;
+            if (!window.XLSX) return alert('La bibliothèque Excel n’est pas disponible. Vérifiez votre connexion Internet puis réessayez.');
+            const detected = [], readErrors = [];
+            const normalizeFauxHeader = value => nz(value).replace(/\s+/g, '');
+            for (const file of files) {
+                try {
+                    const wb = XLSX.read(await readAsArrayBuffer(file), {type: 'array'});
+                    for (const sheetName of wb.SheetNames) {
+                        const data = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header: 1, defval: ''});
+                        let headerRow = -1, refColumn = -1;
+                        for (let r = 0; r < data.length; r++) {
+                            const c = (data[r] || []).findIndex(value => fauxReferenceHeaders.has(normalizeFauxHeader(value)));
+                            if (c >= 0) {headerRow = r; refColumn = c; break}
+                        }
+                        if (headerRow < 0) continue;
+                        for (const row of data.slice(headerRow + 1)) {
+                            const reference = String(row[refColumn] ?? '').trim();
+                            if (reference) detected.push({fileName: file.name, sheetName, reference});
+                        }
+                    }
+                } catch (error) {
+                    readErrors.push(`${file.name} : ${error.message || 'fichier illisible'}`);
+                }
+            }
+            if (!detected.length) {
+                return alert(`Aucune colonne de références reconnue.\n\nChaque feuille doit contenir une colonne nommée Ref, Référence ou Références (sans distinction de casse).\n\n${readErrors.join('\n')}`);
+            }
+            const choice = await showImportPreview({
+                title: 'Aperçu — Correcteur de Références',
+                subtitle: `${files.length} fichier(s) · ${detected.length} référence(s) détectée(s)${readErrors.length ? ' · ' + readErrors.length + ' fichier(s) illisible(s)' : ''}. Seules les valeurs de la colonne Référence seront importées.`,
+                columns: ['Référence'],
+                items: detected.map(item => ({cells: [item.reference], tag: `${item.fileName} · ${item.sheetName}`})) 
+            });
+            if (!choice) return;
+            const selected = detected.filter((item, index) => choice.selected[index]);
+            if (!selected.length) return alert('Aucune référence sélectionnée pour l’import.');
+            const added = selected.map(item => [item.reference.toUpperCase(), '', '', '']);
+            S.faux = S.faux.concat(added);
+            auditLog('Import Excel', `Correcteur de Références · ${added.length} référence(s)`);
+            save();
+            render();
+            alert(`Import terminé : ${added.length} référence(s) ajoutée(s).\nLes références corrigées peuvent ensuite être calculées avec « Corriger les références ».`);
+        }
+        function expFaux() {
+            if (!window.XLSX) return alert('La bibliothèque Excel n’est pas disponible. Vérifiez votre connexion Internet puis réessayez.');
+            auditLog('Export Excel', 'Correcteur de Références');
+            const headers = ['Réf fausse', 'Réf corrigée', 'Désignation', 'Score · Niveau'];
+            const ws = XLSX.utils.aoa_to_sheet([headers, ...S.faux.map(row => headers.map((_, index) => row[index] ?? ''))]);
+            ws['!cols'] = [{wch: 22}, {wch: 22}, {wch: 40}, {wch: 22}];
+            ws['!autofilter'] = {ref: XLSX.utils.encode_range({s: {r: 0, c: 0}, e: {r: Math.max(S.faux.length, 1), c: headers.length - 1}})};
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Correcteur Références');
+            XLSX.writeFile(wb, 'Correcteur_de_References_' + today().split('/').reverse().join('-') + '.xlsx');
         }
         function fauxView() {
-            return `<div class="bar"><button onclick="S.faux.push(['','','','']);save();render()">+ Ligne</button>${selBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button>
- <label>Similitude minimale <select id="seuil">${[6, 8, 9].map(x => `<option${S.seuil == x ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
- <label><input id="nm" type="checkbox" ${S.ignorerEspaces !== false ? 'checked' : ''}> ignorer espaces et casse</label><button onclick="fix()">▶ Corriger les références</button></div>
- <div class="wrap card"><table><tr>${selTh('faux')}<th>Réf fausse</th><th>Réf corrigée</th><th>Désignation</th><th>Similitude</th><th></th></tr>
- ${S.faux.map((r, i) => `<tr>${selTd('faux', i)}<td><input value="${esc(r[0])}" data-fx="${i}"${rowIsEditable('faux', 'session', r) ? '' : ' readonly'}></td><td class="ro">${esc(r[1])}</td><td class="ro">${esc(r[2])}</td><td class="ro">${esc(r[3])}</td><td>${rowValidationButton('faux', 'session', i, r)}${canDeleteRows('faux') && rowIsEditable('faux', 'session', r) ? `<button class="x" onclick="delRow('faux',${i})">✕</button>` : ''}</td></tr>`).join('')}</table></div>`
+            return `<div class="bar"><button onclick="S.faux.push(['','','','']);save();render()">+ Ligne</button><button onclick="$('#fFauxImport').click()">⬆ Importer Excel (Références)</button><button onclick="expFaux()">⬇ Exporter Excel (.xlsx)</button>${selBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button>
+ <button onclick="fix()">▶ Corriger les références</button>
+ <span class="note" style="align-self:center">Moteur VBA : exact → ratio ≥ 70 % → score HAUTE/MOYENNE/FAIBLE (auto si HAUTE)</span></div>
+ <div class="wrap card"><table><tr>${selTh('faux')}<th>Réf fausse</th><th>Réf corrigée</th><th>Désignation</th><th>Score · Niveau</th><th></th></tr>
+ ${S.faux.map((r, i) => {
+                    const cands = Array.isArray(r[4]) ? r[4] : [];
+                    const candUi = cands.length > 1
+                        ? `<select class="faux-cand" data-fi="${i}" onchange="applyFauxCandidate(${i}, +this.value)" title="Choisir un candidat">
+                            ${cands.map((c, ci) => `<option value="${ci}"${String(r[1])===String(c.ref)?' selected':''}>${esc(c.ref)} (${c.score} pts)${c.des ? ' — ' + esc(String(c.des).slice(0,40)) : ''}</option>`).join('')}
+                           </select>`
+                        : (cands.length === 1
+                            ? `<span class="note">1 candidat</span>`
+                            : '');
+                    return `<tr>${selTd('faux', i)}<td><input value="${esc(r[0])}" data-fx="${i}"${rowIsEditable('faux', 'session', r) ? '' : ' readonly'}></td><td class="ro">${esc(r[1])}${candUi ? '<div style="margin-top:4px">'+candUi+'</div>' : ''}</td><td class="ro">${esc(r[2])}</td><td class="ro">${esc(r[3])}</td><td>${rowValidationButton('faux', 'session', i, r)}${canDeleteRows('faux') && rowIsEditable('faux', 'session', r) ? `<button class="x" onclick="delRow('faux',${i})">✕</button>` : ''}</td></tr>`;
+                }).join('')}</table></div>`
         }
         /* ---- Référentiel DATAS ---- */
         function refView() {return `<div class="bar"><input type="search" id="rq" placeholder="Rechercher référence ou désignation…" style="width:340px"><span class="note">lignes dans le référentiel DATAS</span><button class="x" onclick="resetTab('ref')">↺ Réinitialiser</button></div><div class="wrap card"><table id="rt"></table></div>`}
@@ -7390,7 +7817,7 @@ conformes
                     {names: ['DATAS'], key: 'datas', width: 3, headers: ['Référence', 'Désignation', 'Type']},
                     {names: ['synthese Tri Ret'], key: 'triret', width: 9, headers: T.triret.h},
                     {names: ['Synthese Rebut'], key: 'rebut', width: 11, headers: T.rebut.h},
-                    {names: ['Références_Fausses'], key: 'faux', width: 4, headers: ['Réf fausse', 'Réf corrigée', 'Désignation', 'Nombre de similitude']},
+                    {names: ['Références_Fausses'], key: 'faux', width: 4, headers: ['Réf fausse', 'Réf corrigée', 'Désignation', 'Score · Niveau']},
                     {names: ['Synthèse mensuelle', 'Synthese Mois'], key: 'mois', width: 9, headers: T.mois.h}
                 ];
                 const candidates = [];
@@ -7488,7 +7915,7 @@ conformes
             auditLog('Export Excel complet');
             const wb = XLSX.utils.book_new(), add = (n, h, r) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([h, ...r]), n);
             add('synthese Tri Ret', T.triret.h, S.triret);
-            add('Synthese Rebut', T.rebut.h, S.rebut); add('Synthèse mensuelle', T.mois.h, S.mois); add('Références_Fausses', ['Réf fausse', 'Réf corrigée', 'Désignation', 'Nombre de similitude'], S.faux);
+            add('Synthese Rebut', T.rebut.h, S.rebut); add('Synthèse mensuelle', T.mois.h, S.mois); add('Références_Fausses', ['Réf fausse', 'Réf corrigée', 'Désignation', 'Score · Niveau'], S.faux);
             XLSX.writeFile(wb, 'Synthese_export.xlsx')
         }
         async function pwdOk() {
@@ -7502,7 +7929,7 @@ conformes
             if (!isMaster()) return alert('Action réservée à la session manager.');
             if (!await pwdOk()) return;
             if (t === 'ref') {if (!await uiConfirm('Restaurer le référentiel initial (feuille DATAS) ?', {title: 'Réinitialiser le référentiel', danger: true, okLabel: 'Restaurer'})) return; try {await refApiRestore()} catch { } }
-            else {const nm = {triret: 'Tri / Retouche', rebut: 'Rebut', mois: 'Synthèse mensuelle', faux: 'Réf. fausses'}[t]; if (!await uiConfirm(`Vider entièrement l'onglet « ${nm} » ? Cette action est définitive.`, {title: 'Vider l’onglet', danger: true, okLabel: 'Vider'})) return; S[t] = []}
+            else {const nm = {triret: 'Tri / Retouche', rebut: 'Rebut', mois: 'Synthèse mensuelle', faux: 'Correcteur de Références'}[t]; if (!await uiConfirm(`Vider entièrement l'onglet « ${nm} » ? Cette action est définitive.`, {title: 'Vider l’onglet', danger: true, okLabel: 'Vider'})) return; S[t] = []}
             if (t !== 'triret') auditLog('Onglet réinitialisé', t === 'ref' ? 'Référentiel DATAS' : t);
             save(); render()
         }
@@ -7836,6 +8263,7 @@ conformes
             const isStock = kind === 'stock';
             const loc = isStock ? (options.locId ? logiLoc(options.locId) : null) : null;
             if (isStock && !loc) return alert('Emplacement de destination introuvable.');
+            if (isStock && !logiActiveStock(loc.id)) return alert('Ouvrez un box de « ' + loc.name + ' » avant d’importer. Les références se rangent dans un box.');
             const expectedLabel = isStock
                 ? 'Stock logistique (tableau Rebut à 9 colonnes, ou stock Référence + Quantité)'
                 : kind === 'triret' ? 'Tri / Retouche (8 colonnes)' : 'Rebut (9 colonnes)';
@@ -7861,11 +8289,11 @@ conformes
             }
             const details = candidates.map(item => `• ${item.fileName}  →  ${item.sheetName}${item.layout === 'rebut' ? ' [format Rebut]' : ''} (${item.columns} colonnes, ${item.rows.length} ligne(s)${item.skipped ? ', ' + item.skipped + ' ligne(s) sans quantité ignorée(s)' : ''})`).join('\n');
             const warning = readErrors.length ? `\n\nFichiers ignorés :\n${readErrors.join('\n')}` : '';
-            const targetName = isStock ? loc.name : T[kind].n;
+            const targetName = isStock ? (logiAddress(logiFindBox(logiContext.boxId)) || loc.name) : T[kind].n;
             const flat = [];
             candidates.forEach(item => item.rows.forEach(row => flat.push({item, row})));
             const previewColumns = isStock
-                ? ['Fichier', 'Réf.', 'Désignation', 'Qté', 'État', 'Emplacement', 'Date', 'Heure']
+                ? ['Fichier', 'Réf.', 'Désignation', 'Qté', 'État', 'Seuil', 'Date', 'Heure']
                 : T[kind].h;
             const choice = await showImportPreview({
                 title: isStock ? `Aperçu — Import vers ${targetName}` : `Aperçu — ${targetName}`,
@@ -7902,10 +8330,11 @@ conformes
                     } else { stock.push(row); added++; }
                 }
                 save();
-                auditLog('Import Excel logistique', `${loc.name} · ${added} ajoutée(s), ${merged} cumulée(s)`);
-                logiView[loc.id] = 'stock'; tab = 'logi:' + loc.id;
+                const where = logiAddress(logiFindBox(logiContext.boxId)) || loc.name;
+                auditLog('Import Excel logistique', `${where} · ${added} ajoutée(s), ${merged} cumulée(s)`);
+                logiView[loc.id] = 'box'; tab = 'logi:' + loc.id;
                 render();
-                return alert(`Import terminé dans « ${loc.name} » : ${added} nouvelle(s) référence(s), ${merged} quantité(s) cumulée(s).\n${candidates.length} feuille(s) reconnue(s) dans ${files.length} fichier(s).`);
+                return alert(`Import terminé dans « ${where} » : ${added} nouvelle(s) référence(s), ${merged} quantité(s) cumulée(s).\n${candidates.length} feuille(s) reconnue(s) dans ${files.length} fichier(s).`);
             }
             for (const {row} of chosen) S[kind].push(row);
             auditLog('Import Excel', `${T[kind].n} · ${chosen.length} ligne(s)`);
@@ -7960,7 +8389,7 @@ conformes
             day: {label: 'Tri & Revalorisation', icon: '◷', tabs: [['dash', 'Tableau de bord'], ['triret', 'Tri / Retouche']]},
             month: {label: 'Synthèse du mois', icon: '▦', tabs: [['mois', 'Synthèse mensuelle'], ['rebut', 'Rebut'], ['dashm', 'Dashboard mensuel']]},
             logi: {label: 'Logistique', icon: '📦', tabs: []},
-            tools: {label: 'Outils', icon: '⚙', tabs: [['faux', 'Réf. fausses'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']]}
+            tools: {label: 'Outils', icon: '⚙', tabs: [['faux', 'Correcteur de Références'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']]}
         };
         const groupForTab = t => Object.keys(NAV_GROUPS).find(g => NAV_GROUPS[g].tabs.some(x => x[0] === t)) || 'day';
         let sidebarCollapsed = false;
@@ -8006,8 +8435,14 @@ conformes
                 }
         
         function fauxViewMobile() {
-                    const cards = S.faux.length ? S.faux.map((r,i) => `<article class="m-faux-card"><div class="m-record-head"><div class="m-record-title">${sl('faux').on ? `<input type="checkbox" data-st="faux" data-si="${i}"${sl('faux').rows.has(i)?' checked':''}>` : ''}Référence à corriger #${i+1}</div>${rowValidationButton('faux', 'session', i, r)}${canDeleteRows('faux') && rowIsEditable('faux', 'session', r) ? `<button class="x m-record-delete" onclick="delRow('faux',${i})">Supprimer</button>` : ''}</div><div class="m-field"><label>Référence fausse</label><input value="${esc(r[0])}" data-fx="${i}" inputmode="text"${rowIsEditable('faux', 'session', r) ? '' : ' readonly'}></div><div class="m-faux-results"><div><small>Référence corrigée</small><b>${esc(r[1] || '—')}</b></div><div><small>Similitude</small><b>${esc(r[3] || '—')}</b></div><div style="grid-column:1/-1"><small>Désignation</small><b>${esc(r[2] || '—')}</b></div></div></article>`).join('') : `<div class="m-empty">Aucune référence à corriger.</div>`;
-                    return `${mobilePageHeading('Références fausses','Recherche des références proches dans le référentiel DATAS.')}<div class="m-toolbar"><button onclick="S.faux.push(['','','','']);save();render()">＋ Ajouter une référence</button>${mobileSelBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button></div><div class="m-filter-panel" style="margin-bottom:10px"><div class="m-filter-grid"><label>Similitude minimale<select id="seuil">${[6,8,9].map(x=>`<option${S.seuil==x?' selected':''}>${x}</option>`).join('')}</select></label><label class="m-check-label"><span>Ignorer espaces et casse</span><input id="nm" type="checkbox" checked></label></div><button style="width:100%;margin-top:10px" onclick="fix()">▶ Corriger les références</button></div><div class="m-record-list">${cards}</div>`;
+                    const cards = S.faux.length ? S.faux.map((r,i) => {
+                        const cands = Array.isArray(r[4]) ? r[4] : [];
+                        const candBlock = cands.length
+                            ? `<div style="grid-column:1/-1;margin-top:6px"><small>Candidats (choisir)</small><div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${cands.map((c,ci) => `<button type="button" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--br,#ccc);background:${String(r[1])===String(c.ref)?'rgba(63,106,127,.12)':'transparent'}" onclick="applyFauxCandidate(${i},${ci})"><b>${esc(c.ref)}</b> · ${c.score} pts${c.des ? `<br><span class="note">${esc(String(c.des).slice(0,60))}</span>` : ''}</button>`).join('')}</div></div>`
+                            : '';
+                        return `<article class="m-faux-card"><div class="m-record-head"><div class="m-record-title">${sl('faux').on ? `<input type="checkbox" data-st="faux" data-si="${i}"${sl('faux').rows.has(i)?' checked':''}>` : ''}Référence à corriger #${i+1}</div>${rowValidationButton('faux', 'session', i, r)}${canDeleteRows('faux') && rowIsEditable('faux', 'session', r) ? `<button class="x m-record-delete" onclick="delRow('faux',${i})">Supprimer</button>` : ''}</div><div class="m-field"><label>Référence fausse</label><input value="${esc(r[0])}" data-fx="${i}" inputmode="text"${rowIsEditable('faux', 'session', r) ? '' : ' readonly'}></div><div class="m-faux-results"><div><small>Référence corrigée</small><b>${esc(r[1] || '—')}</b></div><div><small>Score · Niveau</small><b>${esc(r[3] || '—')}</b></div><div style="grid-column:1/-1"><small>Désignation</small><b>${esc(r[2] || '—')}</b></div>${candBlock}</div></article>`;
+                    }).join('') : `<div class="m-empty">Aucune référence à corriger.</div>`;
+                    return `${mobilePageHeading('Correcteur de Références','Moteur VBA : exact, ratio ≥ 70 %, score HAUTE / MOYENNE / FAIBLE.')}<div class="m-toolbar"><button onclick="S.faux.push(['','','','']);save();render()">＋ Ajouter une référence</button><button onclick="$('#fFauxImport').click()">⬆ Importer Excel</button><button onclick="expFaux()">⬇ Exporter Excel</button>${mobileSelBar('faux')}<button class="x" onclick="resetTab('faux')">↺ Réinitialiser</button></div><div class="m-filter-panel" style="margin-bottom:10px"><button style="width:100%" onclick="fix()">▶ Corriger les références</button><div class="note" style="margin-top:8px">HAUTE → auto. MOYENNE / FAIBLE → vérifier la proposition.</div></div><div class="m-record-list">${cards}</div>`;
                 }
         
         function refViewMobile() {
@@ -8027,7 +8462,6 @@ conformes
         let scannerFrame = 0, scannerBusy = false, scannerTorchOn = false;
         let scannerZXingControls = null, scannerOcrWorker = null, scannerLastValue = '', scannerLastAt = 0;
         let scannerPendingRaw = '', scannerPendingSource = '', scannerPendingRef = '';
-        let scannerTransferLineIndex = -1;
         function scannerStatus(message, bad=false) {
             const el = $('#scannerStatus'); if (!el) return;
             el.textContent = message; el.classList.toggle('bad', !!bad);
@@ -8052,78 +8486,36 @@ conformes
             for (const part of split) {const token = part.replace(/[^A-Z0-9]/g,''); try {const r = await refApiLookup(token); if (r.length) return token;} catch {}}
             return null;
         }
-        function matchTransferReference(raw) {
-            const from = $('#transferFrom');
-            if (!from) return null;
-            const rows = logiRows(from.value);
-            const normalize = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const text = String(raw || '').toUpperCase();
-            const candidates = [normalize(text), ...(text.match(/[A-Z0-9]{4,20}/g) || []).map(normalize)];
-            for (const candidate of [...new Set(candidates)].filter(Boolean)) {
-                const matches = rows.filter(row => normalize(row[0]) === candidate);
-                if (matches.length === 1) return String(matches[0][0]).trim();
-                if (matches.length > 1) return null;
-            }
-            return null;
-        }
-        function openTransferScanner(index) {
-            if (!transferLines[index]) return;
-            scannerTransferLineIndex = index;
-            openScanner('transfer');
-        }
         async function proposeScannedText(raw, source='code-barres') {
             if (scannerPendingRaw) return false;
             const value = String(raw ?? '').trim();
             if (!value) {scannerStatus('Aucun texte lisible. Essaie de cadrer à nouveau.', true); return false;}
             scannerPendingRaw = value;
             scannerPendingSource = source;
-            const isTransfer = scannerTargetKind === 'transfer';
-            scannerPendingRef = isTransfer ? (matchTransferReference(value) || '') : (await matchKnownReference(value) || '');
-            const entry = !isTransfer && scannerPendingRef ? (await refApiLookup(scannerPendingRef)) || null : null;
+            scannerPendingRef = await matchKnownReference(value) || '';
+            const entry = scannerPendingRef ? (await refApiLookup(scannerPendingRef)) || null : null;
             const preview = $('#scannerPreview');
             if (preview) preview.hidden = false;
             $('#scannerRawText').textContent = value.slice(0, 500);
-            if (isTransfer) {
-                const row = scannerPendingRef ? logiFind($('#transferFrom').value, scannerPendingRef) : null;
-                $('#scannerMatchInfo').textContent = row
-                    ? `Stock source : ${row[0]} — ${row[1] || 'désignation non renseignée'} · ${num(row[2])} disponible(s). La référence sera ajoutée au transfert après confirmation.`
-                    : 'Référence introuvable dans le stock source sélectionné. Vérifie le code ou change le stock source.';
-            } else {
-                $('#scannerMatchInfo').textContent = entry && entry.length
-                    ? `Référence DATAS trouvée : ${entry[0][0]} — ${entry[0][1]}`
-                    : (String(scannerTargetKind).startsWith('logi:') ? 'Texte détecté. Il sera proposé à l’ajout au stock.' : 'Aucune correspondance exacte dans DATAS. Refuse et relance le scan, ou vérifie le cadrage.');
-            }
-            const canAccept = isTransfer ? !!scannerPendingRef : !!(entry && entry.length) || String(scannerTargetKind).startsWith('logi:');
+            const isLogi = String(scannerTargetKind).startsWith('logi:');
+            $('#scannerMatchInfo').textContent = entry && entry.length
+                ? `Référence DATAS trouvée : ${entry[0][0]} — ${entry[0][1]}`
+                : (isLogi ? 'Texte détecté. Il sera proposé à l’ajout dans le box ouvert.' : 'Aucune correspondance exacte dans DATAS. Refuse et relance le scan, ou vérifie le cadrage.');
+            const canAccept = !!(entry && entry.length) || isLogi;
             $('#scannerAccept').disabled = !canAccept;
-            scannerStatus(isTransfer && !canAccept ? 'Référence non présente dans le stock source.' : 'Lecture en pause : accepte le texte ou refuse-le pour scanner à nouveau.', isTransfer && !canAccept);
+            scannerStatus('Lecture en pause : accepte le texte ou refuse-le pour scanner à nouveau.', !canAccept);
             return true;
         }
         async function acceptScannedText() {
             if (!scannerPendingRaw) return;
             const raw = scannerPendingRaw, source = scannerPendingSource;
-            let accepted = false;
-            if (scannerTargetKind === 'transfer') {
-                const ref = scannerPendingRef;
-                const sourceId = $('#transferFrom')?.value;
-                const sourceRow = ref ? logiFind(sourceId, ref) : null;
-                if (!sourceRow) {
-                    scannerStatus('Cette référence n’est plus présente dans le stock source. Relance le scan.', true);
-                    return;
-                }
-                if (!transferLines[scannerTransferLineIndex]) transferLines[scannerTransferLineIndex] = {ref: '', qty: 1};
-                transferLines[scannerTransferLineIndex].ref = String(sourceRow[0]).trim();
-                transferRenderLines();
-                updateTransferInfo();
-                accepted = true;
-            } else {
-                accepted = await addScannedReference(raw, source);
-            }
+            const accepted = await addScannedReference(raw, source);
             if (!accepted) return;
             if (source === 'code-barres') {scannerLastValue = scannerPendingRef || raw; scannerLastAt = Date.now();}
             scannerPendingRaw = ''; scannerPendingSource = ''; scannerPendingRef = '';
             const preview = $('#scannerPreview'); if (preview) preview.hidden = true;
             $('#scannerManual').value = '';
-            scannerStatus(scannerTargetKind === 'transfer' ? 'Référence ajoutée à la ligne de transfert. Tu peux scanner la suivante.' : 'Référence ajoutée. Présente la suivante ou ferme le scanner.');
+            scannerStatus('Référence ajoutée. Présente la suivante ou ferme le scanner.');
         }
         function rejectScannedText() {
             if (scannerPendingRaw && scannerPendingSource === 'code-barres') {
@@ -8147,19 +8539,23 @@ conformes
             if (source === 'code-barres') {scannerLastValue=ref; scannerLastAt=Date.now();}
             const entry = ref ? (await refApiLookup(ref)) || [] : [];
             if (isLogi) {
-                if (!scannerTargetKind) {scannerStatus('Emplacement de destination introuvable.', true); return false;}
-                const locId = scannerTargetKind.slice(5), rows = logiRows(locId);
-                let row = rows.find(r => String(r[0]).trim().toUpperCase() === ref);
-                if (row) {row[2] = num(row[2]) + 1; row[5] = today(); row[6] = timeStr();}
-                else {
+                const locId = scannerTargetKind.slice(5);
+                const rows = logiActiveStock(locId);
+                if (!rows) {scannerStatus('Ouvrez un box avant de scanner une référence.', true); return false;}
+                let row = rows.find(r => String(r[0]).trim().toUpperCase() === ref && (LOGI_ETATS.includes(r[3]) ? r[3] : 'Conforme') === 'Conforme');
+                if (!row) row = rows.find(r => String(r[0]).trim().toUpperCase() === ref);
+                if (row) {
+                    if (!rowIsEditable('logi', locId, row)) {scannerStatus('Cette ligne est validée et verrouillée.', true); return false;}
+                    row[2] = num(row[2]) + 1; row[5] = today(); row[6] = timeStr();
+                } else {
                     row = Array(LOGI_COLS.length).fill('');
                     row[0] = entry[0] ? entry[0][0] : ref; row[1] = entry[0] ? entry[0][1] : '';
                     row[2] = 1; row[3] = 'Conforme'; row[5] = today(); row[6] = timeStr();
                     rows.unshift(row);
                 }
-                const loc = logiLoc(locId);
-                save(); if (tab !== 'logi:' + locId) tab = 'logi:' + locId; logiView[locId] = 'stock'; render();
-                scannerStatus(`✓ ${row[0]} — ${row[1] || 'référence'} · quantité ${num(row[2])} dans ${loc ? loc.name : 'le stock'}. Continue le scan.`);
+                const found = logiFindBox(logiContext.boxId);
+                save(); if (tab !== 'logi:' + locId) tab = 'logi:' + locId; logiView[locId] = 'box'; render();
+                scannerStatus(`✓ ${row[0]} — ${row[1] || 'référence'} · quantité ${num(row[2])} dans ${logiAddress(found) || 'le box'}. Continue le scan.`);
                 return true;
             }
             if (!entry.length || !scannerTargetKind) {scannerStatus('Référence non disponible dans le référentiel.', true); return false;}
@@ -8214,14 +8610,14 @@ conformes
         }
         async function openScanner(kind) {
             const isLogi = String(kind).indexOf('logi:') === 0;
-            const isTransfer = kind === 'transfer';
-            if (!isLogi && !isTransfer && !['triret','rebut'].includes(kind)) return;
+            if (!isLogi && !['triret','rebut'].includes(kind)) return;
+            if (isLogi && !logiActiveStock(kind.slice(5))) return alert('Ouvrez un box avant de scanner une référence.');
             scannerTargetKind=kind; scannerLastValue=''; scannerLastAt=0;
             scannerPendingRaw=''; scannerPendingSource=''; scannerPendingRef='';
             const dlg=$('#scannerDlg'); if (!dlg) return;
             $('#scannerPreview').hidden = true; $('#scannerManual').value = '';
-            const logiName = isLogi ? (logiLoc(kind.slice(5)) || {}).name : '';
-            $('#scannerTargetLabel').textContent = isTransfer ? 'Référence du transfert — stock source : ' + ((logiLoc($('#transferFrom')?.value) || {}).name || 'emplacement') : isLogi ? 'Ajout au stock — ' + (logiName || 'emplacement') : kind === 'triret' ? 'Ajout dans Tri / Retouche' : 'Ajout dans Rebut';
+            const where = isLogi ? (logiAddress(logiFindBox(logiContext.boxId)) || (logiLoc(kind.slice(5)) || {}).name || 'box') : '';
+            $('#scannerTargetLabel').textContent = isLogi ? 'Ajout dans ' + where : kind === 'triret' ? 'Ajout dans Tri / Retouche' : 'Ajout dans Rebut';
             scannerStatus('Demande d’accès à la caméra…');
             if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
                 dlg.showModal(); scannerStatus('La caméra exige une adresse HTTPS (ou localhost) et un navigateur autorisé.',true); return;
@@ -8284,30 +8680,38 @@ conformes
         const LOGI_ETATS = ['Conforme', 'À retoucher', 'À cafuter'];
         let logiView = {}, logiImportLoc = null, transferLoc = null;
         function timeStr() {const d = new Date(), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes())}
-        function syncLogiNav() {if (NAV_GROUPS.logi) NAV_GROUPS.logi.tabs = S.logi.locations.map(l => ['logi:' + l.id, l.name])}
-        function logiLoc(id) {return S.logi.locations.find(l => l.id === id) || S.logi.locations[0]}
-        function logiRows(id) {if (!Array.isArray(S.logi.stock[id])) S.logi.stock[id] = []; return S.logi.stock[id]}
-        function logiFind(id, ref) {const q = String(ref || '').trim().toUpperCase(); return q ? logiRows(id).find(r => String(r[0]).trim().toUpperCase() === q) : null}
         async function searchLogi(locId, i, j, v) {
-            const q = String(v || '').toLowerCase(), seen = new Set(), out = [];
-            const refs = await refApiSearch(q, j ? 'designation' : 'reference');
-            for (const d of refs) {
-                const a = String(d[0]).toLowerCase(), b = String(d[1]).toLowerCase();
-                if (j ? b.includes(q) : a.endsWith(q)) {const k = a + '|' + b; if (!seen.has(k)) {seen.add(k); out.push(d); if (out.length >= 300) break}}
+            const q = String(v || '').trim().toLowerCase();
+            if (!q) return;
+            const seen = new Set(), out = [];
+            let refs = [];
+            try { refs = await refApiSearch(q, j ? 'designation' : 'reference'); }
+            catch (error) { console.warn('searchLogi', error); refs = localRefSearch(q, j ? 'designation' : 'reference'); }
+            for (const raw of refs) {
+                const d = normalizeRefRow(raw);
+                const a = d[0].toLowerCase(), b = d[1].toLowerCase();
+                // Référence : fin de code OU sous-chaîne ; désignation : sous-chaîne
+                const ok = j ? b.includes(q) : (a.endsWith(q) || a.includes(q));
+                if (!ok) continue;
+                const k = a + '|' + b;
+                if (seen.has(k)) continue;
+                seen.add(k);
+                out.push(d);
+                if (out.length >= 300) break;
             }
             if (!out.length) return;
             const ul = $('#dlg ul'); if (!ul) return;
             ul.innerHTML = out.map((d, k) => `<li data-k="${k}"><b>${esc(d[0])}</b> — ${esc(d[1])} <small>${esc(d[2])}</small></li>`).join('');
             ul.onclick = e => {
                 const li = e.target.closest('li'); if (!li) return;
-                const d = out[li.dataset.k], row = logiRows(locId)[i]; if (!d || !row) return;
-                row[0] = d[0]; row[1] = d[1];
+                const d = out[+li.dataset.k], row = logiRows(locId)[i]; if (!d || !row) return;
+                row[0] = String(d[0] ?? '');
+                row[1] = String(d[1] ?? '');
                 if (!LOGI_ETATS.includes(row[3])) row[3] = 'Conforme';
                 save(); const dlg = $('#dlg'); if (dlg && dlg.open) dlg.close(); render();
             };
             const dlg = $('#dlg'); if (dlg) dlg.showModal();
         }
-        function logiIcon(id) {return id === 'usine' ? '🏭' : '🏬'}
         function logiStatus(row) {
             const qty = num(row[2]), seuil = num(row[4]);
             if (qty <= 0) return {cls: 'badge-out', label: 'Rupture'};
@@ -8321,13 +8725,9 @@ conformes
                 return `<select data-loc="${locId}" data-li="${i}" data-lj="3"${disabled}>${LOGI_ETATS.map(x => `<option${value === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
             }
             const numeric = j === 2 || j === 4;
-            return `<input value="${esc(row[j])}" data-loc="${locId}" data-li="${i}" data-lj="${j}" inputmode="${numeric ? 'decimal' : 'text'}" spellcheck="false"${disabled ? ' readonly' : ''}>`;
-        }
-        function addLogiRow(locId) {
-            const row = Array(LOGI_COLS.length).fill('');
-            row[2] = 0; row[3] = 'Conforme'; row[5] = today(); row[6] = timeStr();
-            logiRows(locId).unshift(row);
-            logiView[locId] = 'stock'; save(); tab = 'logi:' + locId; render();
+            const raw = row[j];
+            const text = (raw == null || typeof raw === 'object') ? '' : String(raw);
+            return `<input value="${esc(text)}" data-loc="${locId}" data-li="${i}" data-lj="${j}" inputmode="${numeric ? 'decimal' : 'text'}" spellcheck="false" autocomplete="off"${disabled ? ' readonly' : ''}>`;
         }
         async function delLogiRow(locId, i) {
             if (!rowIsEditable('logi', locId, logiRows(locId)[i])) return alert('Cette ligne est validée et verrouillée. Demandez au manager la permission de modifier les lignes validées.');
@@ -8336,24 +8736,7 @@ conformes
             const row = logiRows(locId)[i];
             logiRows(locId).splice(i, 1); auditLog('Référence de stock supprimée', `${(logiLoc(locId) || {}).name || locId} · ${row && row[0] ? row[0] : 'ligne ' + (i + 1)}`); save(); render();
         }
-        function logiSetView(id, view) {logiView[id] = view; tab = 'logi:' + id; render()}
         function logiPickImport(id) {logiImportLoc = id; const input = $('#fLogiImport'); if (input) {input.value = ''; input.click()}}
-        function logiHeader(loc, mobile) {
-            const rows = logiRows(loc.id), total = rows.reduce((s, r) => s + num(r[2]), 0), view = logiView[loc.id] || 'stock';
-            const locations = mobile ? `<nav class="logi-locations" aria-label="Emplacements">${S.logi.locations.map(item => `<button data-tab="logi:${item.id}" class="${item.id === loc.id ? 'on' : ''}"${item.id === loc.id ? ' aria-current="page"' : ''}>${logiIcon(item.id)} ${esc(item.name)}</button>`).join('')}</nav>` : '';
-            return `<div class="card" style="margin-bottom:10px">${locations}
-                <div class="logi-hero"><div><span class="m-eyebrow">LOGISTIQUE · EMPLACEMENT</span><h2 style="margin:2px 0 4px">${logiIcon(loc.id)} ${esc(loc.name)}</h2><div class="note">${rows.length} référence(s) · ${total.toLocaleString('fr-FR')} unité(s).</div></div></div>
-                <div class="logi-tools">
-                    <button class="${view === 'stock' ? 'on' : ''}" onclick="logiSetView('${loc.id}','stock')">📦 Stock</button>
-                    <button class="${view === 'dash' ? 'on' : ''}" onclick="logiSetView('${loc.id}','dash')">📊 Dashboard</button>
-                    <button onclick="logiPickImport('${loc.id}')" title="Formats acceptés : tableau Rebut (9 colonnes) ou stock (Référence + Quantité)">📥 Importer Excel</button>
-                    ${canPermission('exportData') ? `<button onclick="expLogi('${loc.id}')">⬇ Exporter Excel</button>` : ''}
-                    <button onclick="openScanner('logi:${loc.id}')">📷 Détecter une référence</button>
-                    ${canPermission('transferStock') ? `<button onclick="openTransfer('${loc.id}')">🔁 Transférer</button>` : ''}
-                    <button onclick="addLogiRow('${loc.id}')">＋ Ajouter une référence</button>
-                </div>
-            </div>`;
-        }
         async function expLogi(locId) {
             const loc = S.logi.locations.find(item => item.id === locId);
             if (!loc) return alert('Emplacement logistique introuvable.');
@@ -8374,187 +8757,6 @@ conformes
             auditLog('Export Excel', `Logistique · ${loc.name}`);
             XLSX.writeFile(workbook, `Logistique_${loc.id}_${today().split('/').reverse().join('-')}.xlsx`);
         }
-        function logiStockDesktop(loc) {
-            const rows = logiRows(loc.id);
-            const body = rows.length ? rows.map((r, i) => {
-                const st = logiStatus(r);
-                return `<tr>${LOGI_COLS.map((_, j) => `<td>${cellLogi(loc.id, r, i, j)}</td>`).join('')}<td class="ro"><span class="logi-badge ${st.cls}" data-lb="${loc.id}:${i}">${st.label}</span></td><td>${rowValidationButton('logi', loc.id, i, r)}${canDeleteRows('logi') && rowIsEditable('logi', loc.id, r) ? `<button class="x" onclick="delLogiRow('${loc.id}',${i})">✕</button>` : ''}</td></tr>`;
-            }).join('') : `<tr><td colspan="${LOGI_COLS.length + 2}" class="note" style="text-align:center;padding:18px">Aucune référence. Ajoutez une ligne, scannez un code-barres ou importez un fichier Excel.</td></tr>`;
-            return `<div class="bar card"><span class="note">Stock de <b>${esc(loc.name)}</b> — modifications enregistrées automatiquement. Import Excel identique à Tri / Retouche et Rebut (multi-feuilles, en-têtes reconnus).</span></div><div class="wrap card logi-table-wrap"><table class="logi-table"><colgroup>${LOGI_COLS.map((_, j) => `<col class="${j === 2 || j === 4 ? 'qty-col' : j === 1 || j === 7 ? 'wide-col' : ''}">`).join('')}<col><col></colgroup><thead><tr>${LOGI_COLS.map((h, j) => `<th class="${j === 2 || j === 4 ? 'qty-col' : ''}">${h}</th>`).join('')}<th>Alerte stock</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
-        }
-        function logiStockMobile(loc) {
-            const rows = logiRows(loc.id);
-            const cards = rows.length ? rows.map((r, i) => {
-                const st = logiStatus(r);
-                const fields = LOGI_COLS.map((h, j) => `<div class="m-field ${j === 1 || j === 7 ? 'wide' : ''}"><label>${h}</label>${cellLogi(loc.id, r, i, j)}</div>`).join('');
-                return `<article class="m-record"><div class="m-record-head"><div class="m-record-title"><span>${r[0] ? esc(r[0]) : 'Nouvelle référence'}</span> <span class="logi-badge ${st.cls}" data-lb="${loc.id}:${i}">${st.label}</span></div>${rowValidationButton('logi', loc.id, i, r)}${canDeleteRows('logi') && rowIsEditable('logi', loc.id, r) ? `<button class="x m-record-delete" onclick="delLogiRow('${loc.id}',${i})">Supprimer</button>` : ''}</div><div class="m-fields">${fields}</div></article>`;
-            }).join('') : `<div class="m-empty">Aucune référence pour le moment. Ajoutez une ligne, scannez ou importez un fichier Excel.</div>`;
-            return `<div class="m-toolbar"><div class="note">Stock de <b>${esc(loc.name)}</b> — enregistrement automatique sur cet appareil.</div></div><div class="m-record-list">${cards}</div>`;
-        }
-        function logiDashboard(loc) {
-            const rows = logiRows(loc.id).filter(r => String(r[0]).trim());
-            const total = rows.reduce((s, r) => s + num(r[2]), 0);
-            const low = rows.filter(r => {const q = num(r[2]), se = num(r[4]); return q <= 0 || (se > 0 && q <= se)});
-            const todayKey = today(), moved = S.logi.transfers.filter(t => String(t.date) === todayKey);
-            const movedQty = moved.reduce((s, t) => s + num(t.qty), 0);
-            const kpi = (label, value) => `<div class="card kpi"><small>${label}</small>${value.toLocaleString('fr-FR')}</div>`;
-            const lowRows = low.length ? low.slice(0, 15).map(r => {
-                const st = logiStatus(r);
-                return `<tr><td class="ro">${esc(r[0])}</td><td class="ro">${esc(r[1])}</td><td class="ro">${num(r[2])}</td><td class="ro">${num(r[4]) || '—'}</td><td class="ro">${esc(r[3] || 'Conforme')}</td><td class="ro"><span class="logi-badge ${st.cls}">${st.label}</span></td></tr>`;
-            }).join('') : `<tr><td colspan="6" class="note" style="text-align:center;padding:16px">Aucune alerte de stock. Tout est disponible.</td></tr>`;
-            return `<div class="kpis">${kpi('RÉFÉRENCES EN STOCK', rows.length)}${kpi('QUANTITÉ TOTALE', total)}${kpi('RÉFÉRENCES EN ALERTE', low.length)}${kpi('TRANSFERTS DU JOUR', moved.length)}</div>
-                <div class="card note" style="text-align:center;font-weight:700;margin-bottom:10px">DASHBOARD — ${esc(loc.name).toUpperCase()} · ${movedQty.toLocaleString('fr-FR')} unité(s) transférée(s) aujourd’hui</div>
-                <div class="grid"><div class="card ch"><canvas id="lc1"></canvas></div><div class="card ch"><canvas id="lc2"></canvas></div><div class="card ch"><canvas id="lc3"></canvas></div><div class="card ch"><canvas id="lc4"></canvas></div></div>
-                <div class="wrap card" style="margin-top:12px"><table><tr><th>Référence</th><th>Désignation</th><th>Quantité</th><th>Seuil</th><th>État</th><th>Alerte stock</th></tr>${lowRows}</table></div>`;
-        }
-        function logiCharts(loc) {
-            if (!window.Chart) return;
-            const rows = logiRows(loc.id).filter(r => String(r[0]).trim());
-            const top = [...rows].sort((a, b) => num(b[2]) - num(a[2])).slice(0, 10);
-            const etatCounts = LOGI_ETATS.map(e => rows.filter(r => (LOGI_ETATS.includes(r[3]) ? r[3] : 'Conforme') === e).length);
-            const out = rows.filter(r => num(r[2]) <= 0).length;
-            const faible = rows.filter(r => {const q = num(r[2]), se = num(r[4]); return q > 0 && se > 0 && q <= se}).length;
-            const dispo = rows.length - out - faible;
-            const todayKey = today();
-            const toCounts = S.logi.locations.map(l => S.logi.transfers.filter(t => String(t.date) === todayKey && t.to === l.id).reduce((s, t) => s + num(t.qty), 0));
-            mkc('#lc1', 'doughnut', 'RÉPARTITION PAR ÉTAT QUALITÉ', {labels: LOGI_ETATS, datasets: [{data: etatCounts, backgroundColor: ['#2e9e6b', '#e0a020', '#dc4141']}]});
-            mkc('#lc2', 'doughnut', 'SANTÉ DU STOCK', {labels: ['Disponible', 'Stock faible', 'Rupture'], datasets: [{data: [dispo, faible, out], backgroundColor: ['#2e9e6b', '#e0a020', '#dc4141']}]});
-            mkc('#lc3', 'bar', 'TOP 10 RÉFÉRENCES EN STOCK', {labels: top.map(r => String(r[0])), datasets: [{label: 'Quantité', data: top.map(r => num(r[2])), backgroundColor: '#1b77a0'}]}, {indexAxis: 'y'});
-            mkc('#lc4', 'bar', 'TRANSFERTS DU JOUR PAR DESTINATION', {labels: S.logi.locations.map(l => l.name), datasets: [{label: 'Unités reçues', data: toCounts, backgroundColor: '#0f6b9b'}]});
-        }
-        function logiRender(locId, mobile) {
-            const loc = logiLoc(locId);
-            if (!loc) {tab = 'dash'; render(); return}
-            if (!logiView[loc.id]) logiView[loc.id] = 'stock';
-            const content = logiView[loc.id] === 'dash' ? logiDashboard(loc) : mobile ? logiStockMobile(loc) : logiStockDesktop(loc);
-            $('main').innerHTML = logiHeader(loc, mobile) + content;
-            if (logiView[loc.id] === 'dash') logiCharts(loc);
-        }
-        /* Transferts entre emplacements */
-        let transferLines = [];
-        function refreshTransferRefs() {
-            const from = $('#transferFrom'); if (!from) return;
-            const rows = logiRows(from.value);
-            $('#transferRefs').innerHTML = rows.map(r => `<option value="${esc(r[0])}">${esc(r[1] || '')}</option>`).join('');
-        }
-        function transferRenderLines() {
-            const box = $('#transferLines'); if (!box) return;
-            box.innerHTML = transferLines.map((line, i) => `<div class="transfer-line"><div class="transfer-ref-control"><input list="transferRefs" value="${esc(line.ref)}" placeholder="Saisir une référence…" autocomplete="off" oninput="transferSet(${i},'ref',this.value)"><button type="button" class="transfer-scan-btn" title="Scanner une référence" aria-label="Scanner une référence" onclick="openTransferScanner(${i})"><span aria-hidden="true">▦</span><span class="transfer-scan-label">Scanner</span></button></div><input type="number" min="1" step="1" value="${esc(line.qty)}" aria-label="Quantité" oninput="transferSet(${i},'qty',this.value)"><button type="button" class="x" title="Retirer cette référence" aria-label="Retirer cette référence" onclick="removeTransferLine(${i})">✕</button></div>`).join('');
-        }
-        function transferSet(index, key, value) {
-            if (!transferLines[index]) return;
-            transferLines[index][key] = value;
-            updateTransferInfo();
-        }
-        function addTransferLine() {
-            transferLines.push({ref: '', qty: 1});
-            transferRenderLines();
-            const inputs = document.querySelectorAll('#transferLines input[list]');
-            const last = inputs[inputs.length - 1]; if (last) last.focus();
-            updateTransferInfo();
-        }
-        function removeTransferLine(index) {
-            if (transferLines.length <= 1) transferLines[0] = {ref: '', qty: 1};
-            else transferLines.splice(index, 1);
-            transferRenderLines(); updateTransferInfo();
-        }
-        function transferPairs() {
-            const grouped = new Map();
-            const invalid = [];
-            for (const line of transferLines) {
-                const ref = String(line.ref || '').trim().toUpperCase();
-                if (!ref) continue;
-                const qty = Number(String(line.qty ?? '').trim());
-                if (!Number.isSafeInteger(qty) || qty <= 0) {invalid.push(ref); continue}
-                grouped.set(ref, (grouped.get(ref) || 0) + qty);
-            }
-            return {pairs: [...grouped.entries()].map(([ref, qty]) => ({ref, qty})), invalid};
-        }
-        function updateTransferInfo() {
-            const from = $('#transferFrom'), to = $('#transferTo'), info = $('#transferInfo');
-            if (!from || !to || !info) return;
-            info.style.color = '';
-            if (from.value === to.value) {info.style.color = '#b02a2a'; info.textContent = 'Choisissez deux emplacements différents.'; return}
-            const {pairs, invalid} = transferPairs();
-            if (!pairs.length && !invalid.length) {info.textContent = 'Ajoutez au moins une référence présente dans le stock source.'; return}
-            const summary = invalid.map(ref => `✗ ${ref} : quantité entière supérieure à zéro requise`);
-            summary.push(...pairs.map(pair => {
-                const row = logiFind(from.value, pair.ref);
-                if (!row) return `✗ ${pair.ref} : absente du stock source`;
-                const enough = num(row[2]) >= pair.qty;
-                return `${enough ? '•' : '✗'} ${pair.ref} : ${pair.qty} demandée(s) / ${num(row[2])} disponible(s)`;
-            }));
-            info.innerHTML = summary.map(text => esc(text)).join('<br>');
-        }
-        function openTransfer(locId) {
-            if (!canPermission('transferStock')) return alert('Le transfert logistique n’est pas autorisé pour cette session. Demandez au manager d’activer cette permission.');
-            const dlg = $('#transferDlg'); if (!dlg) return;
-            transferLoc = locId;
-            const from = $('#transferFrom'), to = $('#transferTo');
-            from.innerHTML = S.logi.locations.map(l => `<option value="${l.id}"${l.id === locId ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
-            const alt = S.logi.locations.find(l => l.id !== locId) || S.logi.locations[0];
-            to.innerHTML = S.logi.locations.map(l => `<option value="${l.id}"${l.id === (alt && alt.id) ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
-            $('#transferNote').value = '';
-            transferLines = [{ref: '', qty: 1}];
-            transferRenderLines();
-            refreshTransferRefs(); updateTransferInfo(); dlg.showModal();
-        }
-        function closeTransfer() {const dlg = $('#transferDlg'); if (dlg && dlg.open) dlg.close()}
-        async function doTransfer() {
-            if (!canPermission('transferStock')) return alert('Le transfert logistique n’est pas autorisé pour cette session. Demandez au manager d’activer cette permission.');
-            const fromId = $('#transferFrom').value, toId = $('#transferTo').value;
-            const note = $('#transferNote').value.trim();
-            if (fromId === toId) return alert('Choisissez deux emplacements différents.');
-            const {pairs, invalid} = transferPairs();
-            if (invalid.length) return alert('Chaque ligne de transfert doit avoir une quantité entière supérieure à zéro.');
-            if (!pairs.length) return alert('Indiquez au moins une référence à transférer.');
-            const source = logiLoc(fromId), destination = logiLoc(toId);
-            if (!source || !destination) return alert('Emplacement source ou destination invalide.');
-            for (const pair of pairs) {
-                const src = logiFind(fromId, pair.ref);
-                if (!src) return alert(`Cette référence n’existe pas dans le stock source : ${pair.ref}.`);
-                if (num(src[2]) < pair.qty) return alert(`Stock insuffisant pour ${pair.ref} : ${num(src[2])} unité(s) disponible(s) dans ${source.name}.`);
-            }
-            const done = [];
-            for (const pair of pairs) {
-                const ref = pair.ref, qty = pair.qty;
-                const src = logiFind(fromId, ref);
-                const sourceBefore = num(src[2]), dst = logiFind(toId, ref), destinationBefore = dst ? num(dst[2]) : 0;
-                const sourceWasValidated = rowIsValidated('logi', fromId, src);
-                const destinationWasValidated = dst ? rowIsValidated('logi', toId, dst) : false;
-                const sourceSignature = JSON.stringify(src), destinationSignature = dst ? JSON.stringify(dst) : null;
-                src[2] = num(src[2]) - qty;
-                let destinationRow = dst;
-                if (dst) {dst[2] = num(dst[2]) + qty; if (!String(dst[1]).trim()) dst[1] = src[1] || ''}
-                else {
-                    destinationRow = [ref, src[1] || '', qty, LOGI_ETATS.includes(src[3]) ? src[3] : 'Conforme', num(src[4]), today(), timeStr(), note || `Transfert depuis ${(logiLoc(fromId) || {}).name || 'source'}`];
-                    logiRows(toId).push(destinationRow);
-                }
-                if (!SERVER_AUTH_MODE) {
-                    const keepSourceValidated = sourceWasValidated;
-                    const keepDestinationValidated = sourceWasValidated || destinationWasValidated;
-                    S.rowLocks = (S.rowLocks || []).filter(lock => !(lock.section === 'logi' && ((lock.scope === fromId && JSON.stringify(lock.row) === sourceSignature) || (lock.scope === toId && destinationSignature && JSON.stringify(lock.row) === destinationSignature))));
-                    if (keepSourceValidated) S.rowLocks.push({section: 'logi', scope: fromId, row: [...src]});
-                    if (keepDestinationValidated && destinationRow) S.rowLocks.push({section: 'logi', scope: toId, row: [...destinationRow]});
-                }
-                S.logi.transfers.unshift({date: today(), time: timeStr(), from: fromId, to: toId, ref, des: src[1] || '', qty, note});
-                auditLog('Transfert logistique', `${qty} × ${ref} (${src[1] || 'sans désignation'}) · ${source.name} → ${destination.name} · stock source ${sourceBefore} → ${num(src[2])} · destination ${destinationBefore} → ${destinationBefore + qty}${note ? ' · ' + note : ''}`);
-                done.push(`${qty} × ${ref}`);
-            }
-            save();
-            if (SERVER_AUTH_MODE) {
-                await SERVER_SAVE_QUEUE;
-                if (SERVER_SAVE_BLOCKED) {
-                    try {await loadServerData(); render()}
-                    catch (error) {console.error('Rechargement après transfert refusé impossible.', error)}
-                    return alert('Les transferts n’ont pas été enregistrés. Vérifiez vos permissions et réessayez.');
-                }
-                try {await loadServerData()}
-                catch (error) {console.error('Rechargement après transfert impossible.', error)}
-            }
-            logiView[toId] = 'stock'; tab = 'logi:' + toId; closeTransfer(); render();
-            alert(`Transfert(s) effectué(s) : ${done.join(' · ')} de ${source.name} vers ${destination.name}.`);
-        }
 
         
                 function renderNavigation() {
@@ -8565,7 +8767,7 @@ conformes
                 const vis = item.tabs.filter(([k]) => canTab(k)); if (!vis.length) return '';
                 const children = vis.map(([tabKey, label]) => {
                     const childLabel = String(tabKey).indexOf('logi:') === 0 ? `${logiIcon(tabKey.slice(5))} ${label}` : label;
-                    return `<button class="sub-tab ${tabKey === tab ? 'on' : ''}" data-tab="${tabKey}"${String(tabKey).indexOf('logi:') === 0 ? ' title="Clic droit pour renommer cet emplacement"' : ''}>${childLabel}</button>`;
+                    return `<button class="sub-tab ${tabKey === tab ? 'on' : ''}" data-tab="${tabKey}"${String(tabKey).indexOf('logi:') === 0 ? ` onclick="logiNavigate('${tabKey.slice(5)}',event)"` : ''}>${childLabel}</button>`;
                 }).join('');
                 return `<section class="nav-group ${expanded ? 'expanded' : ''}">
                     <button class="group-tab ${active ? 'on' : ''}" data-group="${key}" title="${item.label}" aria-expanded="${expanded}">
@@ -8581,8 +8783,8 @@ conformes
             const logiTab = ((NAV_GROUPS.logi.tabs || [])[0] || [])[0] || 'dash', isLogi = String(tab).indexOf('logi:') === 0, isMore = ['mois', 'dashm', 'faux', 'ref'].includes(tab);
             const ic = k => `<svg aria-hidden="true" viewBox="0 0 24 24">${BN_ICONS[k]}</svg>`;
             bn.innerHTML = [['dash', 'Accueil', 'dash', tab === 'dash'], ['triret', 'Tri/Ret', 'triret', tab === 'triret'], ['rebut', 'Rebut', 'rebut', tab === 'rebut'], [logiTab, 'Logistique', 'logi', isLogi]]
-                .filter(x => canTab(x[0])).map(([t, l, k, on]) => `<button data-tab="${t}" class="${on ? 'on' : ''}">${ic(k)}${l}</button>`).join('') + `<button data-more class="${isMore ? 'on' : ''}">${ic('more')}Plus</button>`;
-            $('#moreList').innerHTML = [['mois', 'Synthèse mensuelle'], ['dashm', 'Dashboard mensuel'], ['faux', 'Réf. fausses'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']].filter(([t]) => canTab(t)).map(([t, l]) => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${l}</button>`).join('')
+                .filter(x => canTab(x[0])).map(([t, l, k, on]) => `<button data-tab="${t}"${String(t).startsWith('logi:') ? ` onclick="logiNavigate('${t.slice(5)}',event)"` : ''} class="${on ? 'on' : ''}">${ic(k)}${l}</button>`).join('') + `<button data-more class="${isMore ? 'on' : ''}">${ic('more')}Plus</button>`;
+            $('#moreList').innerHTML = [['mois', 'Synthèse mensuelle'], ['dashm', 'Dashboard mensuel'], ['faux', 'Correcteur de Références'], ['ref', 'Référentiel DATAS'], ['sess', 'Sessions']].filter(([t]) => canTab(t)).map(([t, l]) => `<button data-tab="${t}" class="${tab === t ? 'on' : ''}">${l}</button>`).join('')
                 + (isMaster() && (!SERVER_AUTH_MODE || SERVER_DATA_READY) ? `<button onclick="$('#f').click()">Importer un classeur Excel</button><button onclick="exp()">Exporter en Excel</button>` : '') + `<button onclick="logout()">⎋ Déconnexion (${esc(ME.id)})</button>`;
         }
         document.addEventListener('click', e => {if (e.target.closest('[data-more]')) $('#moreDlg').showModal()});
@@ -8616,7 +8818,7 @@ conformes
                 $('main').innerHTML = '<section class="ss-box"><h2>Stockage centralisé indisponible</h2><p>L’authentification et les comptes sont gérés côté serveur, mais l’API de données et les contrôles de chaque opération ne sont pas encore connectés. Les données locales ne sont pas chargées dans cette session. L’utilisation métier restera verrouillée jusqu’à la mise en place et la validation de cette API.</p></section>';
                 restoreTableScroll(); return;
             }
-            if (String(tab).indexOf('logi:') === 0) { logiRender(tab.slice(5), mobile); restoreTableScroll(); return; }
+            if (String(tab).indexOf('logi:') === 0) { syncLogiNav(); logiRender(tab.slice(5), mobile); restoreTableScroll(); return; }
             if (tab === 'dash' || tab === 'dashm') board(tab, mobile);
             else if (T[tab]) {
                 $('main').innerHTML = mobile ? tblMobile(tab) : tblDesktop(tab);
@@ -8635,6 +8837,7 @@ conformes
             }
             restoreTableScroll();
         }
+        // Les emplacements logistiques utilisent un gestionnaire direct sur chaque bouton.
         document.addEventListener('click', e => {
             const mobile = window.matchMedia('(max-width:760px)').matches;
             const toggleButton = e.target.closest('[data-sidebar-toggle]');
@@ -8651,6 +8854,11 @@ conformes
                 if (wasCollapsed) setSidebarCollapsed(false);
                 if (groupForTab(tab) !== key) {
                     tab = group.tabs[0][0];
+                    if (String(tab).startsWith('logi:')) {
+                        const nextLocation = tab.slice(5);
+                        logiContext = {locationId: nextLocation, containerId: null, boxId: null};
+                        logiView[nextLocation] = 'plan';
+                    }
                     expandedGroups = {day: false, month: false, logi: false, tools: false};
                     expandedGroups[key] = true;
                     Object.values(SEL).forEach(s => {s.on = false; s.rows.clear()});
@@ -8660,7 +8868,14 @@ conformes
                 render(); return;
             }
             if (tabButton) {
-                tab = tabButton.dataset.tab;
+                const nextTab = tabButton.dataset.tab;
+                if (String(nextTab).startsWith('logi:') && nextTab !== tab) {
+                    const nextLocation = nextTab.slice(5);
+                    logiContext = {locationId: nextLocation, containerId: null, boxId: null};
+                    if (nextLocation === 'yard') logiView.yard = 'plan';
+                    else if (logiView[nextLocation] === 'box') logiView[nextLocation] = 'plan';
+                }
+                tab = nextTab;
                 expandedGroups[groupForTab(tab)] = true;
                 Object.values(SEL).forEach(s => {s.on = false; s.rows.clear()});
                 if (mobile) setSidebarCollapsed(true);
@@ -8680,6 +8895,12 @@ conformes
                 const targetKind = el.id === 'fTriImport' ? 'triret' : 'rebut';
                 el.value = '';
                 if (files.length) importOperationalFiles(targetKind, files);
+                return;
+            }
+            if (el.id === 'fFauxImport') {
+                const files = Array.from(el.files || []);
+                el.value = '';
+                if (files.length) importFauxFiles(files);
                 return;
             }
             if (el.id === 'fMoisImport') {
@@ -8735,11 +8956,709 @@ conformes
             const nextMode = window.matchMedia('(max-width: 760px)').matches;
             if (nextMode !== lastResponsiveMode) {lastResponsiveMode = nextMode; if (nextMode) setSidebarCollapsed(true); render();}
         });
+
+        /* ================================================================
+           LOGISTIQUE : dépôts, boxes, yard, nouvel arrivage
+           Un seul jeu de fonctions (le modèle box). Le stock plat historique
+           est migré une seule fois vers un box HISTORIQUE.
+           ================================================================ */
+        let logiContext = {locationId: null, containerId: null, boxId: null};
+        let logiTransferSources = [];
+        let logiEditAction = null;
+        function logiId(prefix) {
+            const rnd = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+            return prefix + rnd;
+        }
+        function normalizeLogiRow(r) {
+            let row = Array.isArray(r) ? r.slice() : [];
+            if (row.length === 7) row = [row[0], row[1], row[2], 'Conforme', num(row[5]), row[3], row[4], row[6]];
+            while (row.length < LOGI_COLS.length) row.push('');
+            if (!LOGI_ETATS.includes(row[3])) row[3] = 'Conforme';
+            return row;
+        }
+        function initLogiBoxModel() {
+            if (S.logi && !Array.isArray(S.logi.caisses)) S.logi.caisses = [];
+            if (!S.logi || typeof S.logi !== 'object') S.logi = {};
+            if (!Array.isArray(S.logi.locations) || !S.logi.locations.length) {
+                S.logi.locations = [{id:'depot1', name:'DZLINK 5'}, {id:'depot2', name:'DZLINK 4'}, {id:'yard', name:'Yard'}, {id:'usine', name:'Usine'}];
+            }
+            if (!S.logi.stock || typeof S.logi.stock !== 'object') S.logi.stock = {};
+            if (!S.logi.boxes || typeof S.logi.boxes !== 'object' || Array.isArray(S.logi.boxes)) S.logi.boxes = {};
+            for (const id of ['usine', 'depot1', 'depot2']) {
+                if (!Array.isArray(S.logi.boxes[id])) S.logi.boxes[id] = [];
+                if (!Array.isArray(S.logi.stock[id])) S.logi.stock[id] = [];
+            }
+            if (!Array.isArray(S.logi.containers)) S.logi.containers = [];
+            if (!Array.isArray(S.logi.transfers)) S.logi.transfers = [];
+            if (!Array.isArray(S.logi.arrivals)) S.logi.arrivals = [];
+            if (!Array.isArray(S.logi.stock.yard)) S.logi.stock.yard = [];
+            if (!S.logi.legacyStockMigrated) {
+                for (const id of ['usine', 'depot1', 'depot2']) {
+                    const rows = S.logi.stock[id];
+                    if (rows.length) {
+                        let historic = S.logi.boxes[id].find(b => b && b.id === id + '_historique');
+                        if (!historic) {
+                            historic = {id: id + '_historique', number: 'HISTORIQUE', zone: 'À définir', lot: 'À définir', stock: [], legacy: true};
+                            S.logi.boxes[id].unshift(historic);
+                        }
+                        historic.stock.push(...rows.map(normalizeLogiRow));
+                    }
+                    S.logi.stock[id] = [];
+                }
+                if (S.logi.stock.yard.length) {
+                    let container = S.logi.containers.find(c => c && c.id === 'yard_historique');
+                    if (!container) {
+                        container = {id: 'yard_historique', tc: 'HISTORIQUE', seal: '', color: '', comment: 'Reprise du stock yard', boxes: []};
+                        S.logi.containers.unshift(container);
+                    }
+                    if (!Array.isArray(container.boxes)) container.boxes = [];
+                    let box = container.boxes.find(b => b && b.id === 'yard_historique_box');
+                    if (!box) {
+                        box = {id: 'yard_historique_box', number: 'HISTORIQUE', zone: '', lot: '', stock: [], legacy: true};
+                        container.boxes.unshift(box);
+                    }
+                    box.stock.push(...S.logi.stock.yard.map(normalizeLogiRow));
+                    S.logi.stock.yard = [];
+                }
+                S.logi.legacyStockMigrated = true;
+            }
+            for (const id of ['usine', 'depot1', 'depot2', 'yard']) {
+                if (!Array.isArray(S.logi.stock[id])) S.logi.stock[id] = [];
+            }
+            for (const id of ['usine', 'depot1', 'depot2']) {
+                S.logi.boxes[id].forEach((b, i) => {
+                    if (!b || typeof b !== 'object') return;
+                    if (!b.id) b.id = id + '_box_' + (i + 1);
+                    if (!Array.isArray(b.stock)) b.stock = [];
+                    b.stock = b.stock.map(normalizeLogiRow);
+                });
+                S.logi.boxes[id] = S.logi.boxes[id].filter(b => b && typeof b === 'object');
+            }
+            S.logi.containers.forEach((c, i) => {
+                if (!c || typeof c !== 'object') return;
+                if (!c.id) c.id = 'yard_tc_' + (i + 1);
+                if (!Array.isArray(c.boxes)) c.boxes = [];
+                c.boxes.forEach((b, j) => {
+                    if (!b || typeof b !== 'object') return;
+                    if (!b.id) b.id = c.id + '_box_' + (j + 1);
+                    if (!Array.isArray(b.stock)) b.stock = [];
+                    b.stock = b.stock.map(normalizeLogiRow);
+                });
+                c.boxes = c.boxes.filter(b => b && typeof b === 'object');
+            });
+            S.logi.containers = S.logi.containers.filter(c => c && typeof c === 'object');
+            S.logi.arrivals.forEach(a => { if (a) a.stock = (a.stock || []).map(normalizeLogiRow); });
+            S.logi.arrivals = S.logi.arrivals.filter(a => a && a.id && a.destination);
+        }
+        function logiAllRows(locId) {
+            const rows = [...(Array.isArray(S.logi.stock?.[locId]) ? S.logi.stock[locId] : [])];
+            if (locId === 'yard') {
+                for (const c of S.logi.containers || []) for (const b of c.boxes || []) rows.push(...(b.stock || []));
+            } else {
+                for (const b of S.logi.boxes?.[locId] || []) rows.push(...(b.stock || []));
+            }
+            return rows;
+        }
+        function logiValidationOffset(locId, boxId) {
+            let offset = (S.logi.stock?.[locId] || []).length;
+            const walk = list => {
+                for (const b of list || []) {
+                    if (b.id === boxId) return offset;
+                    offset += (b.stock || []).length;
+                }
+                return null;
+            };
+            if (locId === 'yard') {
+                for (const c of S.logi.containers || []) {
+                    const found = walk(c.boxes);
+                    if (found !== null) return found;
+                }
+            } else {
+                const found = walk(S.logi.boxes?.[locId]);
+                if (found !== null) return found;
+            }
+            return offset;
+        }
+        function logiLoc(id) { return (S.logi.locations || []).find(l => l.id === id) || null; }
+        function logiIcon(id) { return id === 'caisse' ? '🚗' : id === 'usine' ? '🏭' : id === 'yard' ? '🚢' : '🏬'; }
+        function syncLogiNav() { if (NAV_GROUPS.logi) NAV_GROUPS.logi.tabs = (S.logi.locations || []).map(l => ['logi:' + l.id, l.name]).concat(canCaisse() ? [['logi:caisse', 'Caisse']] : []); }
+        function logiBoxList(locId, containerId) {
+            if (locId === 'yard') {
+                const c = (S.logi.containers || []).find(x => x.id === containerId);
+                return c && Array.isArray(c.boxes) ? c.boxes : [];
+            }
+            if (['usine', 'depot1', 'depot2'].includes(locId)) {
+                if (!Array.isArray(S.logi.boxes[locId])) S.logi.boxes[locId] = [];
+                return S.logi.boxes[locId];
+            }
+            return [];
+        }
+        function logiFindBox(boxId) {
+            if (!boxId) return null;
+            for (const locId of ['usine', 'depot1', 'depot2']) {
+                const b = (S.logi.boxes?.[locId] || []).find(x => x.id === boxId);
+                if (b) return {box: b, locationId: locId, container: null};
+            }
+            for (const c of S.logi.containers || []) {
+                const b = (c.boxes || []).find(x => x.id === boxId);
+                if (b) return {box: b, locationId: 'yard', container: c};
+            }
+            return null;
+        }
+        function logiActiveStock(locId) {
+            if (!logiContext || logiContext.locationId !== locId || !logiContext.boxId) return null;
+            const found = logiFindBox(logiContext.boxId);
+            if (!found || found.locationId !== locId || !Array.isArray(found.box.stock)) return null;
+            return found.box.stock;
+        }
+        function logiRows(id) {
+            const active = logiActiveStock(id);
+            return active || [];
+        }
+        function logiFind(id, ref) {
+            const q = String(ref || '').trim().toUpperCase();
+            if (!q) return null;
+            const active = logiActiveStock(id);
+            const pool = active || logiAllRows(id);
+            return pool.find(r => String(r[0]).trim().toUpperCase() === q) || null;
+        }
+        function logiAddress(found) {
+            if (!found || !found.box) return '';
+            if (found.locationId === 'yard') return `Yard · TC ${found.container?.tc || ''} · Box ${found.box.number}`;
+            return `${logiLoc(found.locationId)?.name || found.locationId} · Zone ${found.box.zone || ''} · Lot ${found.box.lot || ''} · Box ${found.box.number}`;
+        }
+        function logiSameAddress(a, b, locId) {
+            const numEq = String(a.number || '').trim().toLowerCase() === String(b.number || '').trim().toLowerCase();
+            if (!numEq) return false;
+            if (locId === 'yard') return true;
+            return String(a.zone || '').trim().toLowerCase() === String(b.zone || '').trim().toLowerCase()
+                && String(a.lot || '').trim().toLowerCase() === String(b.lot || '').trim().toLowerCase();
+        }
+        function ensureLogiDialogs() {
+            if (!$('#logiEditDlg')) document.body.insertAdjacentHTML('beforeend', `<dialog id="logiEditDlg"><h3 class="logi-dialog-title" id="logiEditTitle">Ajouter</h3><form id="logiEditForm"><div class="logi-form-grid" id="logiEditFields"></div><div class="logi-dialog-actions"><button type="button" onclick="$('#logiEditDlg').close()">Annuler</button><button type="submit">Enregistrer</button></div></form></dialog>`);
+            if (!$('#logiTransferDlg')) document.body.insertAdjacentHTML('beforeend', `<dialog id="logiTransferDlg"></dialog>`);
+        }
+        function logiOpenForm(title, fields, onSave) {
+            ensureLogiDialogs();
+            logiEditAction = onSave;
+            $('#logiEditTitle').textContent = title;
+            $('#logiEditFields').innerHTML = fields;
+            const form = $('#logiEditForm');
+            form.onsubmit = e => {
+                e.preventDefault();
+                if (typeof logiEditAction === 'function' && logiEditAction(new FormData(form)) !== false) {
+                    $('#logiEditDlg').close();
+                    save();
+                    render();
+                }
+            };
+            $('#logiEditDlg').showModal();
+        }
+        function logiAddBox(locId, containerId) {
+            containerId = containerId || null;
+            if (locId === 'yard' && !containerId) return alert('Ouvrez un conteneur avant d’ajouter un box.');
+            const boxes = logiBoxList(locId, containerId);
+            if (locId === 'yard' && !(S.logi.containers || []).some(c => c.id === containerId)) return alert('Conteneur introuvable.');
+            const fields = `<label>Numéro du box<input name="number" required maxlength="40" placeholder="45"></label>${locId === 'yard' ? '' : `<label>Zone<input name="zone" required maxlength="30" placeholder="B"></label><label>Lot<input name="lot" required maxlength="30" placeholder="5"></label>`}`;
+            logiOpenForm('Créer un box', fields, fd => {
+                const number = String(fd.get('number') || '').trim();
+                const zone = locId === 'yard' ? '' : String(fd.get('zone') || '').trim();
+                const lot = locId === 'yard' ? '' : String(fd.get('lot') || '').trim();
+                if (!number || (locId !== 'yard' && (!zone || !lot))) return false;
+                const draft = {number, zone, lot};
+                if (boxes.some(b => logiSameAddress(b, draft, locId))) { alert('Cette adresse de box existe déjà ici.'); return false; }
+                boxes.push({id: logiId('box_'), number, zone, lot, stock: []});
+                const locName = logiLoc(locId)?.name || locId;
+                auditLog('Box créé', `${locName} · Box ${number}${locId === 'yard' ? ' · TC ' + ((S.logi.containers.find(c => c.id === containerId) || {}).tc || '') : ' · Zone ' + zone + ' · Lot ' + lot}`);
+                return true;
+            });
+        }
+        function logiAddContainer() {
+            const fields = `<label>Numéro du TC<input name="tc" required maxlength="60" placeholder="TCNU1234567"></label><label>Numéro du sceau (facultatif)<input name="seal" maxlength="60"></label><label>Couleur (facultatif)<input name="color" maxlength="40" placeholder="Bleu"></label><label class="wide">Commentaire<textarea name="comment" rows="2"></textarea></label>`;
+            logiOpenForm('Ajouter un conteneur', fields, fd => {
+                const tc = String(fd.get('tc') || '').trim();
+                if (!tc) return false;
+                if ((S.logi.containers || []).some(c => String(c.tc).trim().toLowerCase() === tc.toLowerCase())) { alert('Ce numéro de TC existe déjà dans le Yard.'); return false; }
+                S.logi.containers.push({id: logiId('tc_'), tc, seal: String(fd.get('seal') || '').trim(), color: String(fd.get('color') || '').trim(), comment: String(fd.get('comment') || '').trim(), boxes: []});
+                auditLog('Conteneur ajouté', `Yard · TC ${tc}`);
+                return true;
+            });
+        }
+        function logiEditContainer(containerId) {
+            const c = (S.logi.containers || []).find(x => x.id === containerId);
+            if (!c) return;
+            const fields = `<label>Numéro du TC<input name="tc" required value="${esc(c.tc)}"></label><label>Numéro du sceau<input name="seal" value="${esc(c.seal || '')}"></label><label>Couleur<input name="color" value="${esc(c.color || '')}"></label><label class="wide">Commentaire<textarea name="comment" rows="2">${esc(c.comment || '')}</textarea></label>`;
+            logiOpenForm('Modifier le conteneur', fields, fd => {
+                const tc = String(fd.get('tc') || '').trim();
+                if (!tc) return false;
+                if ((S.logi.containers || []).some(x => x.id !== c.id && String(x.tc).trim().toLowerCase() === tc.toLowerCase())) { alert('Ce numéro de TC existe déjà dans le Yard.'); return false; }
+                c.tc = tc; c.seal = String(fd.get('seal') || '').trim(); c.color = String(fd.get('color') || '').trim(); c.comment = String(fd.get('comment') || '').trim();
+                auditLog('Conteneur modifié', `Yard · TC ${c.tc}`);
+                return true;
+            });
+        }
+        function logiEditBox(boxId) {
+            const found = logiFindBox(boxId);
+            if (!found) return;
+            const b = found.box, locId = found.locationId;
+            const fields = `<label>Numéro du box<input name="number" required value="${esc(b.number)}"></label>${locId === 'yard' ? '' : `<label>Zone<input name="zone" required value="${esc(b.zone || '')}"></label><label>Lot<input name="lot" required value="${esc(b.lot || '')}"></label>`}`;
+            logiOpenForm('Modifier le box', fields, fd => {
+                const number = String(fd.get('number') || '').trim();
+                const zone = locId === 'yard' ? '' : String(fd.get('zone') || '').trim();
+                const lot = locId === 'yard' ? '' : String(fd.get('lot') || '').trim();
+                if (!number || (locId !== 'yard' && (!zone || !lot))) return false;
+                const others = logiBoxList(locId, found.container?.id || null).filter(x => x.id !== boxId);
+                if (others.some(x => logiSameAddress(x, {number, zone, lot}, locId))) { alert('Cette adresse de box existe déjà ici.'); return false; }
+                b.number = number;
+                if (locId !== 'yard') { b.zone = zone; b.lot = lot; }
+                auditLog('Box modifié', logiAddress(found));
+                return true;
+            });
+        }
+        async function logiDeleteBox(boxId) {
+            if (!canPermission('deleteLogiBox')) return alert('La suppression des boxes n’est pas autorisée pour cette session.');
+            const found = logiFindBox(boxId);
+            if (!found) return alert('Box introuvable.');
+            if ((found.box.stock || []).length) return alert('Suppression impossible : ce box contient encore du stock. Transférez ou videz son contenu avant de le supprimer.');
+            const address = logiAddress(found);
+            if (!confirm(`Confirmer la suppression du box vide ?\\n\\n${address}\\n\\nCette action est définitive.`)) return;
+            if (!(await authorizeServerPermission('deleteLogiBox', 'Suppression de box non autorisée.'))) return;
+            if (found.locationId === 'yard') {
+                const container = (S.logi.containers || []).find(item => item.id === found.container?.id);
+                if (!container) return alert('Conteneur introuvable. Aucun changement effectué.');
+                container.boxes = (container.boxes || []).filter(item => item.id !== boxId);
+            } else {
+                S.logi.boxes[found.locationId] = (S.logi.boxes[found.locationId] || []).filter(item => item.id !== boxId);
+            }
+            if (logiContext && logiContext.boxId === boxId) {
+                logiContext = {locationId: found.locationId, containerId: found.container?.id || null, boxId: null};
+                if (found.locationId === 'yard') logiView.yard = 'container';
+                else logiView[found.locationId] = 'plan';
+            }
+            auditLog('Box vide supprimé', address);
+            await save();
+            if (SERVER_AUTH_MODE && SERVER_SAVE_BLOCKED) {
+                try { await loadServerData(); } catch (e) {}
+                render();
+                return alert('La suppression n’a pas été enregistrée sur le serveur. Les données ont été rechargées.');
+            }
+            render();
+        }
+        function logiOpenBox(locId, boxId, containerId) {
+            const found = logiFindBox(boxId);
+            if (!found || found.locationId !== locId) return alert('Ce box n’appartient pas à l’emplacement affiché.');
+            logiContext = {locationId: locId, containerId: containerId || found.container?.id || null, boxId};
+            tab = 'logi:' + locId;
+            logiView[locId] = 'box';
+            render();
+        }
+        function logiBackToPlan() {
+            const id = logiContext.locationId;
+            logiContext = {locationId: id, containerId: logiContext.containerId, boxId: null};
+            logiView[id] = 'plan';
+            render();
+        }
+        function logiOpenContainer(containerId) {
+            if (!(S.logi.containers || []).some(c => c.id === containerId)) return alert('Conteneur introuvable.');
+            logiContext = {locationId: 'yard', containerId, boxId: null};
+            logiView.yard = 'container';
+            tab = 'logi:yard';
+            render();
+        }
+        function logiFilterStr(v) {
+            if (typeof v === 'string') return v;
+            if (v == null || typeof v === 'object') return '';
+            return String(v);
+        }
+        function logiReadFilterInputs() {
+            const qEl = document.getElementById('logiFilterQInput');
+            const aEl = document.getElementById('logiFilterAddrInput');
+            window.logiFilterQ = logiFilterStr(qEl && typeof qEl.value === 'string' ? qEl.value : '').trim();
+            window.logiFilterAddr = logiFilterStr(aEl && typeof aEl.value === 'string' ? aEl.value : '').trim();
+        }
+        function logiMatchesFilter(found, q, addr) {
+            const b = found.box, c = found.container;
+            const content = (b.stock || []).map(r => `${r[0] || ''} ${r[1] || ''}`).join(' ');
+            const address = found.locationId === 'yard'
+                ? `yard ${c?.tc || ''} ${b.number}`
+                : `${logiLoc(found.locationId)?.name || ''} ${b.zone || ''} ${b.lot || ''} ${b.number}`;
+            const nq = String(q || '').trim().toLocaleLowerCase('fr');
+            const na = String(addr || '').trim().toLocaleLowerCase('fr');
+            return (!nq || content.toLocaleLowerCase('fr').includes(nq)) && (!na || address.toLocaleLowerCase('fr').includes(na));
+        }
+        function logiAllBoxes(locId) {
+            if (locId === 'yard') return (S.logi.containers || []).flatMap(c => (c.boxes || []).map(b => ({box: b, container: c, locationId: 'yard'})));
+            return (S.logi.boxes?.[locId] || []).map(box => ({box, container: null, locationId: locId}));
+        }
+        function logiBoxPlan(locId, containerId) {
+            containerId = containerId || null;
+            const boxes = logiBoxList(locId, containerId);
+            const q = logiFilterStr(window.logiFilterQ).trim(), addr = logiFilterStr(window.logiFilterAddr).trim();
+            window.logiFilterQ = q; window.logiFilterAddr = addr;
+            const container = locId === 'yard' ? (S.logi.containers || []).find(c => c.id === containerId) : null;
+            const filtered = boxes.filter(b => logiMatchesFilter({box: b, container, locationId: locId}, q, addr));
+            const canTransfer = canPermission('transferStock');
+            const canExport = canPermission('exportData');
+            const cards = filtered.map(b => {
+                const qty = (b.stock || []).reduce((n, r) => n + num(r[2]), 0);
+                const cid = containerId || '';
+                return `<div class="logi-box-card" role="group"><label class="logi-select-box"><input type="checkbox" class="logi-multi-check" value="${esc(b.id)}" aria-label="Sélectionner box ${esc(b.number)}"> Sélection</label><span class="box-count">${(b.stock || []).length} réf.</span><span class="box-icon" role="button" tabindex="0" onclick="logiOpenBox('${locId}','${b.id}','${cid}')">📦</span><strong role="button" tabindex="0" onclick="logiOpenBox('${locId}','${b.id}','${cid}')">Box ${esc(b.number)}</strong><small>${locId === 'yard' ? 'Sans zone ni lot' : `Zone ${esc(b.zone)} · Lot ${esc(b.lot)}`}<br>${qty.toLocaleString('fr-FR')} unité(s)</small><div class="logi-card-actions"><button type="button" onclick="logiOpenBox('${locId}','${b.id}','${cid}')">Ouvrir</button><button type="button" onclick="logiEditBox('${b.id}')">Modifier</button>${canPermission('deleteLogiBox') ? `<button type="button" onclick="logiDeleteBox('${b.id}')">Supprimer</button>` : ''}</div></div>`;
+            }).join('');
+            const label = locId === 'yard' ? 'Conteneur' : 'Dépôt';
+            return `<div class="logi-plan-head"><div><span class="m-eyebrow">PLAN · ${label.toUpperCase()}</span><h2 style="margin:3px 0">${locId === 'yard' ? 'Boxes du conteneur' : 'Plan du dépôt'}</h2><p class="note">Sélectionnez un box pour consulter et gérer son contenu.</p></div><button type="button" onclick="logiAddBox('${locId}','${containerId || ''}')">＋ Ajouter un box</button></div><div class="logi-filter-bar card"><label>Référence ou désignation<input id="logiFilterQInput" value="${esc(q)}" placeholder="Rechercher une référence / désignation" autocomplete="off"></label><label>Adresse<input id="logiFilterAddrInput" value="${esc(addr)}" placeholder="Zone, lot, box ou TC" autocomplete="off"></label><button type="button" onclick="logiApplyFilters('${locId}','${containerId || ''}')">Filtrer</button><button type="button" onclick="window.logiFilterQ='';window.logiFilterAddr='';render()">Effacer</button>${canExport ? `<button type="button" onclick="logiExportInventory('${locId}','${containerId || ''}')">Exporter état des lieux Excel</button>` : ''}${canTransfer ? `<button type="button" onclick="logiTransferSelected('${locId}','${containerId || ''}')">Transférer sélection</button>` : ''}</div><div class="logi-plan-grid">${cards}</div>${filtered.length ? '' : `<div class="logi-empty-plan">${boxes.length ? 'Aucun box ne correspond aux filtres.' : 'Aucun box enregistré. Créez le premier emplacement pour commencer.'}</div>`}`;
+        }
+        function logiArrivalPanel(locId) {
+            const arrivals = (S.logi.arrivals || []).filter(a => a.destination === locId);
+            if (!arrivals.length) return '';
+            const cards = arrivals.map(a => {
+                const qty = (a.stock || []).reduce((n, r) => n + num(r[2]), 0);
+                return `<div class="logi-box-card logi-arrival-card"><span class="box-count">${(a.stock || []).length} réf.</span><span class="box-icon">📥</span><strong>Nouvel Arrivage · Box ${esc(a.sourceNumber || '—')}</strong><small>Origine : ${esc(a.originAddress || a.origin || 'Non renseignée')}<br>${qty.toLocaleString('fr-FR')} unité(s)</small><div class="logi-card-actions"><button type="button" onclick="logiAssignArrival('${a.id}')">Attribuer une adresse</button></div></div>`;
+            }).join('');
+            return `<section class="logi-arrivals"><div class="logi-arrivals-head"><div><span class="m-eyebrow">RÉCEPTION LOGISTIQUE</span><h3>📥 Nouvel Arrivage</h3><p class="note">${arrivals.length} box en attente d’adressage. Leur contenu est conservé.</p></div><span class="logi-arrival-count">${arrivals.length}</span></div><div class="logi-plan-grid">${cards}</div></section>`;
+        }
+        async function logiAssignArrival(arrivalId) {
+            if (!canPermission('transferStock')) return alert('La réception logistique n’est pas autorisée pour cette session.');
+            if (!(await authorizeServerPermission('transferStock', 'Réception non autorisée.'))) return;
+            const a = (S.logi.arrivals || []).find(x => x.id === arrivalId);
+            if (!a) return alert('Arrivage introuvable.');
+            const locId = a.destination;
+            let number = '', zone = '', lot = '', container = null;
+            if (locId === 'yard') {
+                const containers = S.logi.containers || [];
+                if (!containers.length) return alert('Créez d’abord un conteneur dans le Yard.');
+                const tc = prompt(`Choisissez le numéro du conteneur de réception :\n${containers.map(c => c.tc).join('\n')}`, containers[0].tc);
+                if (tc === null) return;
+                container = containers.find(c => String(c.tc).trim().toLowerCase() === String(tc).trim().toLowerCase());
+                if (!container) return alert('Conteneur introuvable. Saisissez exactement un numéro de TC existant.');
+                const typed = prompt('Attribuez un numéro de box dans TC ' + container.tc + ' :', String(a.sourceNumber || ''));
+                if (typed === null) return;
+                number = typed.trim();
+                if (!number) return alert('Le numéro du box est obligatoire.');
+                if ((container.boxes || []).some(b => logiSameAddress(b, {number}, 'yard'))) return alert('Ce numéro existe déjà dans ce conteneur.');
+            } else {
+                const typed = prompt('Nouveau numéro du box :', String(a.sourceNumber || ''));
+                if (typed === null) return;
+                number = typed.trim();
+                if (!number) return alert('Le numéro du box est obligatoire.');
+                const typedZone = prompt('Zone de destination :', '');
+                if (typedZone === null) return;
+                zone = typedZone.trim();
+                if (!zone) return alert('La zone est obligatoire.');
+                const typedLot = prompt('Lot de destination :', '');
+                if (typedLot === null) return;
+                lot = typedLot.trim();
+                if (!lot) return alert('Le lot est obligatoire.');
+                if (logiBoxList(locId).some(b => logiSameAddress(b, {number, zone, lot}, locId))) return alert('Cette adresse est déjà occupée. Aucun déplacement effectué.');
+            }
+            const newBox = {id: logiId('box_'), number, zone: locId === 'yard' ? '' : zone, lot: locId === 'yard' ? '' : lot, stock: (a.stock || []).map(r => normalizeLogiRow(r))};
+            if (locId === 'yard') container.boxes.push(newBox);
+            else logiBoxList(locId).push(newBox);
+            S.logi.arrivals = S.logi.arrivals.filter(x => x.id !== arrivalId);
+            const qty = newBox.stock.reduce((n, r) => n + num(r[2]), 0);
+            const destLabel = locId === 'yard' ? `Yard · TC ${container.tc} · Box ${number}` : `${logiLoc(locId)?.name || locId} · Zone ${zone} · Lot ${lot} · Box ${number}`;
+            S.logi.transfers.unshift({date: today(), time: timeStr(), type: 'arrival-assigned', from: a.origin || locId, to: locId, fromBox: a.id, toBox: newBox.id, qty, rows: newBox.stock.length, refs: [...new Set(newBox.stock.map(r => String(r[0] || '').trim().toUpperCase()).filter(Boolean))], note: 'Adressage effectué à la réception'});
+            auditLog('Box réceptionné et adressé', `${a.originAddress || a.origin || 'Origine inconnue'} → ${destLabel}`);
+            save();
+            if (SERVER_AUTH_MODE) {
+                await SERVER_SAVE_QUEUE;
+                if (SERVER_SAVE_BLOCKED) { try { await loadServerData(); } catch (e) {} render(); return alert('La réception n’a pas été enregistrée sur le serveur. Les données ont été rechargées.'); }
+            }
+            logiContext = {locationId: locId, containerId: container?.id || null, boxId: newBox.id};
+            logiView[locId] = 'box';
+            tab = 'logi:' + locId;
+            render();
+        }
+        function logiDepotPlan(locId) {
+            const loc = logiLoc(locId);
+            if (!loc) return '<div class="logi-empty-plan">Emplacement introuvable.</div>';
+            const boxes = logiBoxList(locId);
+            const count = boxes.reduce((n, b) => n + (b.stock || []).length, 0);
+            const qty = boxes.reduce((n, b) => n + (b.stock || []).reduce((a, r) => a + num(r[2]), 0), 0);
+            const waiting = (S.logi.arrivals || []).filter(a => a.destination === locId).length;
+            return `<div class="card" style="margin-bottom:12px"><div class="logi-hero"><div><span class="m-eyebrow">LOGISTIQUE · DÉPÔT</span><h2 style="margin:2px 0 4px">${logiIcon(locId)} ${esc(loc.name)}</h2><div class="note">${boxes.length} box · ${count} référence(s) · ${qty.toLocaleString('fr-FR')} unité(s)${waiting ? ' · ' + waiting + ' arrivage(s)' : ''}</div></div></div></div>${logiArrivalPanel(locId)}${logiBoxPlan(locId)}`;
+        }
+        function logiYardPlan() {
+            const all = S.logi.containers || [];
+            const q = logiFilterStr(window.logiFilterQ).trim().toLocaleLowerCase('fr');
+            const a = logiFilterStr(window.logiFilterAddr).trim().toLocaleLowerCase('fr');
+            window.logiFilterQ = logiFilterStr(window.logiFilterQ).trim();
+            window.logiFilterAddr = logiFilterStr(window.logiFilterAddr).trim();
+            const cs = all.filter(c => {
+                const content = (c.boxes || []).some(b => (b.stock || []).some(r => `${r[0] || ''} ${r[1] || ''}`.toLocaleLowerCase('fr').includes(q)));
+                const address = `yard ${c.tc || ''} ${(c.boxes || []).map(b => b.number).join(' ')}`.toLocaleLowerCase('fr');
+                return (!q || content || String(c.tc || '').toLocaleLowerCase('fr').includes(q)) && (!a || address.includes(a));
+            });
+            const cards = cs.map(c => `<div class="logi-box-card" role="button" tabindex="0" onclick="logiOpenContainer('${c.id}')"><span class="box-count">${(c.boxes || []).length} box</span><span class="box-icon">🚢</span><strong>TC ${esc(c.tc)}</strong><small>${esc(c.color || 'Couleur non renseignée')}<br>${c.seal ? 'Sceau : ' + esc(c.seal) : 'Sans numéro de sceau'}${c.comment ? '<br>' + esc(c.comment) : ''}</small><div class="logi-card-actions"><button type="button" onclick="event.stopPropagation();logiOpenContainer('${c.id}')">Ouvrir</button><button type="button" onclick="event.stopPropagation();logiEditContainer('${c.id}')">Modifier</button></div></div>`).join('');
+            const canExport = canPermission('exportData');
+            return `<div class="card" style="margin-bottom:12px"><div class="logi-hero"><div><span class="m-eyebrow">LOGISTIQUE · ZONE EXTÉRIEURE</span><h2 style="margin:2px 0 4px">🚢 Yard</h2><div class="note">${all.length} conteneur(s) enregistré(s)</div></div><div class="logi-tools"><button type="button" onclick="logiAddContainer()">＋ Ajouter un conteneur</button>${canExport ? `<button type="button" onclick="logiExportInventory('yard')">⬇ Exporter Excel</button>` : ''}</div></div></div>${logiArrivalPanel('yard')}<div class="logi-filter-bar card"><label>Référence, désignation ou TC<input id="logiFilterQInput" value="${esc(logiFilterStr(window.logiFilterQ).trim())}" placeholder="Rechercher" autocomplete="off"></label><label>Adresse / TC<input id="logiFilterAddrInput" value="${esc(logiFilterStr(window.logiFilterAddr).trim())}" placeholder="TC ou numéro de box" autocomplete="off"></label><button type="button" onclick="logiApplyFilters('yard')">Filtrer</button><button type="button" onclick="window.logiFilterQ='';window.logiFilterAddr='';render()">Effacer</button></div><div class="logi-plan-grid">${cards}</div>${cs.length ? '' : '<div class="logi-empty-plan">Aucun conteneur dans le Yard. Ajoutez un conteneur pour afficher son plan de boxes.</div>'}`;
+        }
+        function logiNavigate(locId, event) {
+            if (event) { event.preventDefault(); event.stopPropagation(); }
+            const id = String(locId || '');
+            if (id !== 'caisse' && (!S.logi || !Array.isArray(S.logi.locations) || !S.logi.locations.some(item => item.id === id))) {
+                console.error('Navigation logistique refusée : emplacement inconnu.', id);
+                return;
+            }
+            const nextTab = 'logi:' + id;
+            if (id === 'caisse' && !canCaisse()) return alert('Votre session ne possède pas la permission Accès Caisses.');
+            if (!canTab(nextTab)) return alert('Votre session ne possède pas l’autorisation d’accéder à la Logistique.');
+            logiContext = {locationId: id, containerId: null, boxId: null};
+            logiView[id] = 'plan';
+            tab = nextTab;
+            expandedGroups.logi = true;
+            Object.values(SEL).forEach(selection => { selection.on = false; selection.rows.clear(); });
+            if (window.matchMedia('(max-width:760px)').matches) setSidebarCollapsed(true);
+            render();
+        }
+        window.addEventListener('click', function handleLogiLocationClick(event) {
+            const target = event.target;
+            if (target && target.closest && target.closest('#logiEditDlg, #logiTransferDlg, #scannerDlg, #transferDlg')) return;
+            const button = target && target.closest ? target.closest('button[data-tab^="logi:"]') : null;
+            if (!button) return;
+            const locationId = (button.getAttribute('data-tab') || '').slice(5);
+            if (!locationId) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+            logiNavigate(locationId, null);
+        }, true);
+        function logiStockDesktop(loc) {
+            const rows = logiRows(loc.id);
+            const offset = logiValidationOffset(loc.id, logiContext.boxId);
+            const body = rows.length ? rows.map((r, i) => {
+                const st = logiStatus(r);
+                return `<tr>${LOGI_COLS.map((_, j) => `<td>${cellLogi(loc.id, r, i, j)}</td>`).join('')}<td class="ro"><span class="logi-badge ${st.cls}" data-lb="${loc.id}:${i}">${st.label}</span></td><td>${rowValidationButton('logi', loc.id, offset + i, r)}${canDeleteRows('logi') && rowIsEditable('logi', loc.id, r) ? `<button class="x" onclick="delLogiRow('${loc.id}',${i})">✕</button>` : ''}</td></tr>`;
+            }).join('') : `<tr><td colspan="${LOGI_COLS.length + 2}" class="note" style="text-align:center;padding:18px">Aucune référence dans ce box. Ajoutez une ligne, scannez un code ou importez un fichier Excel.</td></tr>`;
+            return `<div class="bar card"><span class="note">Contenu du box — modifications enregistrées automatiquement.</span></div><div class="wrap card logi-table-wrap"><table class="logi-table"><colgroup>${LOGI_COLS.map((_, j) => `<col class="${j === 2 || j === 4 ? 'qty-col' : j === 0 || j === 1 || j === 7 ? 'wide-col' : ''}">`).join('')}<col><col></colgroup><thead><tr>${LOGI_COLS.map((h, j) => `<th class="${j === 2 || j === 4 ? 'qty-col' : ''}">${h}</th>`).join('')}<th>Alerte stock</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+        }
+        function logiStockMobile(loc) {
+            const rows = logiRows(loc.id);
+            const offset = logiValidationOffset(loc.id, logiContext.boxId);
+            const cards = rows.length ? rows.map((r, i) => {
+                const st = logiStatus(r);
+                const fields = LOGI_COLS.map((h, j) => `<div class="m-field ${j === 0 || j === 1 || j === 7 ? 'wide' : ''}"><label>${h}</label>${cellLogi(loc.id, r, i, j)}</div>`).join('');
+                return `<article class="m-record"><div class="m-record-head"><div class="m-record-title"><span>${r[0] ? esc(r[0]) : 'Nouvelle référence'}</span> <span class="logi-badge ${st.cls}" data-lb="${loc.id}:${i}">${st.label}</span></div>${rowValidationButton('logi', loc.id, offset + i, r)}${canDeleteRows('logi') && rowIsEditable('logi', loc.id, r) ? `<button class="x m-record-delete" onclick="delLogiRow('${loc.id}',${i})">Supprimer</button>` : ''}</div><div class="m-fields">${fields}</div></article>`;
+            }).join('') : `<div class="m-empty">Aucune référence dans ce box. Ajoutez une ligne, scannez ou importez un fichier Excel.</div>`;
+            return `<div class="m-toolbar"><div class="note">Contenu du box — enregistrement automatique.</div></div><div class="m-record-list">${cards}</div>`;
+        }
+        function logiBoxContent(locId, boxId) {
+            const found = logiFindBox(boxId);
+            if (!found || found.locationId !== locId) return '<div class="logi-empty-plan">Ce box n’appartient pas à cet emplacement. Revenez au plan et sélectionnez un box valide.</div>';
+            const b = found.box;
+            logiContext = {locationId: locId, containerId: found.container?.id || null, boxId};
+            const rows = b.stock || [];
+            const total = rows.reduce((n, r) => n + num(r[2]), 0);
+            const loc = logiLoc(locId);
+            const back = locId === 'yard'
+                ? `<button type="button" onclick="logiView.yard='container';logiContext.boxId=null;render()">← Conteneur TC ${esc(found.container?.tc || '')}</button>`
+                : `<button type="button" onclick="logiBackToPlan()">← Plan ${esc(loc?.name || '')}</button>`;
+            const head = `<div class="card" style="margin-bottom:10px"><div class="logi-crumb">${back}<span>›</span><b>Box ${esc(b.number)}</b></div><div class="logi-hero"><div><span class="m-eyebrow">FICHE EMPLACEMENT</span><h2 style="margin:2px 0 4px">📦 Box ${esc(b.number)}</h2><div class="logi-address">${locId === 'yard' ? `<span>Yard</span><span>TC ${esc(found.container?.tc || '')}</span>` : `<span>${esc(loc?.name || '')}</span><span>Zone ${esc(b.zone || '')}</span><span>Lot ${esc(b.lot || '')}</span>`}</div><div class="note">${rows.length} référence(s) · ${total.toLocaleString('fr-FR')} unité(s)</div></div></div><div class="logi-tools"><button type="button" onclick="addLogiRow('${locId}')">＋ Ajouter une référence</button><button type="button" onclick="logiPickImport('${locId}')">📥 Importer Excel</button><button type="button" onclick="openScanner('logi:${locId}')">▦ Scanner</button>${canPermission('exportData') ? `<button type="button" onclick="expLogi('${locId}')">⬇ Exporter Excel</button>` : ''}<button type="button" onclick="logiOpenPrintDialog('${boxId}')">🖨 Impression</button>${canPermission('transferStock') ? `<button type="button" onclick="logiTransferSelected('${locId}',null,'${boxId}')">⇄ Transférer</button>` : ''}<button type="button" onclick="logiEditBox('${boxId}')">Modifier l’adresse</button>${canPermission('deleteLogiBox') ? `<button type="button" onclick="logiDeleteBox('${boxId}')">Supprimer le box</button>` : ''}</div></div>`;
+            return head + (window.matchMedia('(max-width:760px)').matches ? logiStockMobile(loc || {id: locId, name: locId}) : logiStockDesktop(loc || {id: locId, name: locId}));
+        }
+
+        // MODULE CAISSE : independent from existing stock, boxes and transfers.
+        const CAISSE_PARTS = [['pavillon','Pavillon'],['voletAr','Volet AR'],['porteAvd','Porte AVD'],['porteAvg','Porte AVG'],['capot','Capot'],['basCaisse','Bas de caisse'],['montant','Montant'],['aileAvg','Aile AVG'],['aileAvd','Aile AVD'],['aileArd','Aile ARD'],['aileArg','Aile ARG'],['porteCoulissanteG','Porte coulissante G'],['porteCoulissanteD','Porte coulissante D']];
+        const CAISSE_TYPES = ['VU','L1','L2','F1H','F500'];
+        const CAISSE_ETATS = ['Conforme', 'À cafuter', 'À retoucher'];
+        let caisseDashboard = false, caisseSelection = new Set(), caisseEditing = null;
+        function canCaisse() { return !!ME && (ME.role === 'master' || ((ME.pages || []).includes('logi') && !!(ME.permissions && ME.permissions.caisseAccess === true))); }
+        function caisseRows() { if (!S.logi) S.logi={}; if (!Array.isArray(S.logi.caisses)) S.logi.caisses=[]; return S.logi.caisses; }
+        function caisseNav() { return `<nav class="logi-locations" aria-label="Emplacements logistiques">${(S.logi.locations||[]).map(l=>`<button type="button" data-tab="logi:${l.id}">${logiIcon(l.id)} ${esc(l.name)}</button>`).join('')}<button type="button" class="on" aria-current="page">🚗 Caisse</button></nav>`; }
+        function caisseStatus(c) { const vals=CAISSE_PARTS.map(([k])=>c.parts?.[k]); return vals.includes('NOK') ? 'NOK' : vals.every(v=>v==='OK') ? 'OK' : 'Incomplet'; }
+        function caisseRender() {
+            if (!canCaisse()) return '<div class="card">Accès non autorisé.</div>';
+            const rows=caisseRows(); caisseSelection=new Set([...caisseSelection].filter(id=>rows.some(c=>c.id===id)));
+            const buttons=`<div class="tb-bar"><div class="tb-group"><button type="button" class="tb-primary" onclick="caisseOpen()">＋ Ajouter caisse</button><button type="button" onclick="caisseDashboard=!caisseDashboard;render()">${caisseDashboard?'Liste des caisses':'📊 Dashboard'}</button>${canPermission('exportData') ? '<button type="button" onclick="caisseExport()">⬇ Exporter Excel</button>' : ''}<button type="button" onclick="document.getElementById('caisseImport').click()">⬆ Importer Excel</button><input type="file" id="caisseImport" accept=".xlsx,.xls" hidden onchange="caisseImport(event)"><button type="button" onclick="caissePrintSelected()">🖨 Imprimer fiche véhicule</button><button type="button" onclick="caisseSelectAll()">☑ Sélectionner tout</button><button type="button" class="x" onclick="caisseDeleteSelected()">Supprimer sélection (${caisseSelection.size})</button></div></div>`;
+            if(caisseDashboard) {
+                const group=(fn)=>{const o={};rows.forEach(c=>{const k=fn(c)||'Non renseigné';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+                const table=(title,items)=>`<div class="card"><h3>${title}</h3><table class="tb"><thead><tr><th>Catégorie</th><th>Nombre</th><th>%</th></tr></thead><tbody>${items.map(([k,n])=>`<tr><td class="ro">${esc(k)}</td><td class="ro">${n}</td><td class="ro">${rows.length?(n*100/rows.length).toFixed(1):'0'} %</td></tr>`).join('')}</tbody></table></div>`;
+                const faults=CAISSE_PARTS.map(([k,label])=>[label,rows.filter(c=>c.parts?.[k]==='NOK').length]).sort((a,b)=>b[1]-a[1]);
+                return `<div class="tb-head"><h2>Dashboard Caisses</h2></div>${buttons}<div class="kpis"><div class="kpi">${rows.length}<small>Total caisses</small></div><div class="kpi">${rows.filter(c=>caisseStatus(c)==='OK').length}<small>Caisses 100 % OK</small></div><div class="kpi">${rows.filter(c=>caisseStatus(c)==='NOK').length}<small>Caisses avec au moins un NOK</small></div><div class="kpi">${rows.reduce((n,c)=>n+CAISSE_PARTS.filter(([k])=>c.parts?.[k]==='NOK').length,0)}<small>Défauts NOK cumulés</small></div></div><div class="caisse-analytics">${table('Par couleur',group(c=>c.couleur))}${table('Par type',group(c=>c.type))}${table('Par état',group(c=>c.etat))}${table('Statut global',group(c=>caisseStatus(c)))}${table('NOK par élément',faults)}</div>`;
+            }
+            return `<div class="tb-head"><h2>Caisses</h2><span class="tb-count">${rows.length} caisse(s)</span></div>${buttons}<div class="caisse-list">${rows.map(c=>`<article class="card caisse-card"><div class="caisse-card-head"><label><input type="checkbox" ${caisseSelection.has(c.id)?'checked':''} onchange="caisseToggle('${c.id}',this.checked)"> <b>${esc(c.reference)}</b></label><span class="logi-badge ${caisseStatus(c)==='OK'?'badge-ok':caisseStatus(c)==='NOK'?'badge-out':'badge-low'}">${caisseStatus(c)}</span></div><div class="note">${esc(c.type)} · ${esc(c.couleur)} · État : ${esc(c.etat||'Non renseigné')}</div><div class="caisse-parts">${CAISSE_PARTS.map(([k,l])=>`<span>${l} : <b>${esc(c.parts?.[k]||'—')}</b></span>`).join('')}</div><div class="logi-tools"><button type="button" onclick="caisseOpen('${c.id}')">Modifier / fiche</button><button type="button" onclick="caissePrint('${c.id}')">Imprimer fiche</button><button type="button" class="x" onclick="caisseDelete('${c.id}')">Supprimer</button></div></article>`).join('')||'<div class="card note">Aucune caisse enregistrée.</div>'}</div>`;
+        }
+        function caisseToggle(id,on){if(on)caisseSelection.add(id);else caisseSelection.delete(id);render()}
+        function caisseSelectAll(){const rows=caisseRows();caisseSelection=caisseSelection.size===rows.length?new Set():new Set(rows.map(c=>c.id));render()}
+        function caisseOpen(id) {
+            if(!canCaisse())return;
+            const c=id?caisseRows().find(x=>x.id===id):null;if(id&&!c)return alert('Caisse introuvable');
+            caisseEditing=id||null;
+            let dlg=document.getElementById('caisseDlg');if(!dlg){document.body.insertAdjacentHTML('beforeend',`<dialog id="caisseDlg" class="caisse-dialog"><h3 id="caisseTitle">Fiche caisse</h3><form id="caisseForm"><p class="note" style="margin:12px 16px 0">Tous les champs marqués * sont obligatoires. La caisse ne peut pas être enregistrée tant qu’un champ est vide.</p><div class="caisse-form-fields" id="caisseFields"></div><div class="caisse-form-actions"><button type="button" onclick="document.getElementById('caisseDlg').close()">Annuler</button><button type="submit" class="tb-primary">Enregistrer</button></div></form></dialog>`);dlg=document.getElementById('caisseDlg');document.getElementById('caisseForm').addEventListener('submit',caisseSave)}
+            document.getElementById('caisseTitle').textContent=c?'Modifier la caisse':'Ajouter une caisse';
+            document.getElementById('caisseFields').innerHTML=`<label>Référence *<input name="reference" maxlength="100" required value="${esc(c?.reference||'')}"></label><label>Couleur *<input name="couleur" maxlength="80" required value="${esc(c?.couleur||'')}"></label><label>Type de caisse *<select name="type" required><option value="">Choisir</option>${CAISSE_TYPES.map(t=>`<option value="${t}" ${c?.type===t?'selected':''}>${t}</option>`).join('')}</select></label><label>État *<select name="etat" required><option value="">Choisir</option>${CAISSE_ETATS.map(v=>`<option value="${v}" ${c?.etat===v?'selected':''}>${v}</option>`).join('')}</select></label>${CAISSE_PARTS.map(([k,l])=>`<label>${l} *<select name="${k}" required><option value="">Choisir</option><option value="OK" ${c?.parts?.[k]==='OK'?'selected':''}>OK</option><option value="NOK" ${c?.parts?.[k]==='NOK'?'selected':''}>NOK</option></select></label>`).join('')}`;
+            dlg.showModal();
+        }
+        function caisseSave(e){e.preventDefault();if(!canCaisse())return;const form=e.currentTarget;for(const input of form.querySelectorAll('input[required],select[required]')){if(!String(input.value||'').trim()){input.setCustomValidity('Ce champ est obligatoire.');input.reportValidity();input.addEventListener('input',()=>input.setCustomValidity(''),{once:true});input.addEventListener('change',()=>input.setCustomValidity(''),{once:true});return;}input.setCustomValidity('');}const fd=new FormData(form),reference=String(fd.get('reference')||'').trim(),couleur=String(fd.get('couleur')||'').trim(),type=String(fd.get('type')||''),etat=String(fd.get('etat')||'');if(!reference||!couleur||!CAISSE_TYPES.includes(type)||!CAISSE_ETATS.includes(etat))return alert('Référence, couleur ou type invalide.');const parts={};for(const [k] of CAISSE_PARTS){parts[k]=fd.get(k);if(!['OK','NOK'].includes(parts[k]))return alert('Veuillez renseigner tous les contrôles.')}const rows=caisseRows(),current=rows.find(c=>c.id===caisseEditing);const record={id:current?.id||crypto.randomUUID(),reference,couleur,type,etat,parts,createdAt:current?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};if(current)Object.assign(current,record);else rows.push(record);document.getElementById('caisseDlg').close();save();render()}
+        function caisseDelete(id){if(!canCaisse()||!confirm('Supprimer cette caisse ?'))return;S.logi.caisses=caisseRows().filter(c=>c.id!==id);caisseSelection.delete(id);save();render()}
+        function caisseDeleteSelected(){if(!canCaisse()||!caisseSelection.size)return;if(!confirm(`Supprimer ${caisseSelection.size} caisse(s) ?`))return;S.logi.caisses=caisseRows().filter(c=>!caisseSelection.has(c.id));caisseSelection.clear();save();render()}
+        function caisseFlat(c){return {'ID':c.id,'Référence':c.reference,'Couleur':c.couleur,'Type de caisse':c.type,'État':c.etat||'',...Object.fromEntries(CAISSE_PARTS.map(([k,l])=>[l,c.parts?.[k]||'']))}}
+        function caisseExport(){if(!canCaisse() || !canPermission('exportData'))return;if(!window.XLSX)return alert('Bibliothèque Excel indisponible');const ws=XLSX.utils.json_to_sheet(caisseRows().map(caisseFlat),{header:['ID','Référence','Couleur','Type de caisse','État',...CAISSE_PARTS.map(x=>x[1])]});const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'CAISSES');XLSX.writeFile(wb,'Caisses.xlsx')}
+        async function caisseImport(e){if(!canCaisse())return;const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!window.XLSX)return alert('Bibliothèque Excel indisponible');try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});const staged=[];for(let i=0;i<data.length;i++){const r=data[i],reference=String(r['Référence']||'').trim(),couleur=String(r['Couleur']||'').trim(),type=String(r['Type de caisse']||'').trim().toUpperCase(),etat=String(r['État']||'').trim();const parts={};for(const [k,l] of CAISSE_PARTS)parts[k]=String(r[l]||'').trim().toUpperCase();if(!reference||!couleur||!CAISSE_TYPES.includes(type)||!CAISSE_ETATS.includes(etat)||Object.values(parts).some(v=>!['OK','NOK'].includes(v)))throw Error(`Ligne ${i+2} invalide. Import annulé intégralement.`);staged.push({id:String(r.ID||'').trim()||crypto.randomUUID(),reference,couleur,type,etat,parts,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()})}if(!staged.length)return alert('Fichier vide');if(new Set(staged.map(x=>x.id)).size!==staged.length)throw Error('Identifiants dupliqués dans le fichier');if(!confirm(`Importer ${staged.length} caisses ? Les ID existants seront mis à jour.`))return;const rows=caisseRows();for(const c of staged){const old=rows.find(x=>x.id===c.id);if(old)Object.assign(old,{...c,createdAt:old.createdAt});else rows.push(c)}save();render();alert(`${staged.length} caisses importées`)}catch(err){alert('Import impossible : '+err.message)}}
+        function caissePrint(id){if(!canCaisse())return;const c=caisseRows().find(x=>x.id===id);if(!c)return;const w=window.open('','_blank');if(!w)return alert('Autorisez les fenêtres contextuelles');const safe=v=>esc(String(v||''));w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Fiche caisse</title><style>body{font:14px Arial;margin:30px;color:#111}h1{font-size:22px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:9px;text-align:left}th{background:#eee}@media print{button{display:none}}</style></head><body><h1>Fiche véhicule / Caisse</h1><p><b>Référence :</b> ${safe(c.reference)}<br><b>Couleur :</b> ${safe(c.couleur)}<br><b>Type :</b> ${safe(c.type)}<br><b>État :</b> ${safe(c.etat||'Non renseigné')}<br><b>Statut :</b> ${caisseStatus(c)}</p><table><tr><th>Élément</th><th>État</th></tr>${CAISSE_PARTS.map(([k,l])=>`<tr><td>${l}</td><td>${safe(c.parts?.[k])}</td></tr>`).join('')}</table><p>Édité le ${new Date().toLocaleString('fr-FR')}</p><script>window.onload=function(){window.print()}<\/script></body></html>`);w.document.close()}
+        function caissePrintSelected(){if(!canCaisse())return;const ids=[...caisseSelection];if(ids.length===1)return caissePrint(ids[0]);if(!ids.length)return alert('Sélectionnez une caisse pour imprimer sa fiche.');alert('Sélectionnez une seule caisse pour imprimer sa fiche.')}
+
+        function logiRender(locId, mobile) {
+            if (locId === 'caisse') { if (!canCaisse()) { tab='dash'; render(); return; } $('main').innerHTML = caisseNav() + caisseRender(); return; }
+            const loc = logiLoc(locId);
+            if (!loc) { tab = 'dash'; render(); return; }
+            if (!logiView[locId] || logiView[locId] === 'stock' || logiView[locId] === 'dash') logiView[locId] = 'plan';
+            if (logiContext.locationId !== locId) logiContext = {locationId: locId, containerId: null, boxId: null};
+            if (logiView[locId] !== 'box' && logiView[locId] !== 'container') logiContext.boxId = null;
+            const locationNav = `<nav class="logi-locations" aria-label="Emplacements logistiques">${S.logi.locations.map(item => `<button type="button" data-tab="logi:${item.id}" class="${item.id === locId ? 'on' : ''}"${item.id === locId ? ' aria-current="page"' : ''}>${logiIcon(item.id)} ${esc(item.name)}</button>`).join('')}${canCaisse() ? '<button type="button" data-tab="logi:caisse">🚗 Caisse</button>' : ''}</nav>`;
+            let html = '';
+            if (locId === 'yard') {
+                if (logiView.yard === 'container' && logiContext.containerId) {
+                    const c = (S.logi.containers || []).find(x => x.id === logiContext.containerId);
+                    if (!c) { logiView.yard = 'plan'; logiContext.containerId = null; html = logiYardPlan(); }
+                    else html = `<div class="card" style="margin-bottom:12px"><div class="logi-crumb"><button type="button" onclick="logiView.yard='plan';logiContext.containerId=null;logiContext.boxId=null;render()">← Yard</button><span>›</span><b>TC ${esc(c.tc)}</b></div><h2 style="margin:0">🚢 Conteneur ${esc(c.tc)}</h2><div class="note">${c.seal ? 'Sceau : ' + esc(c.seal) + ' · ' : ''}${c.color ? esc(c.color) + ' · ' : ''}${esc(c.comment || '')}</div><div class="logi-tools"><button type="button" onclick="logiEditContainer('${c.id}')">Modifier le conteneur</button></div></div>${logiBoxPlan('yard', c.id)}`;
+                } else if (logiContext.boxId && logiView.yard === 'box') html = logiBoxContent('yard', logiContext.boxId);
+                else html = logiYardPlan();
+            } else if (logiContext.boxId && logiView[locId] === 'box') html = logiBoxContent(locId, logiContext.boxId);
+            else html = logiDepotPlan(locId);
+            $('main').innerHTML = locationNav + html;
+        }
+        function addLogiRow(locId) {
+            const stock = logiActiveStock(locId);
+            if (!stock) return alert('Ouvrez d’abord un box pour ajouter une référence.');
+            const row = Array(LOGI_COLS.length).fill('');
+            row[2] = 0; row[3] = 'Conforme'; row[5] = today(); row[6] = timeStr();
+            stock.unshift(row);
+            logiView[locId] = 'box';
+            save();
+            tab = 'logi:' + locId;
+            render();
+        }
+        function logiApplyFilters(locId, containerId) {
+            logiReadFilterInputs();
+            if (locId) logiContext.locationId = locId;
+            if (containerId) logiContext.containerId = containerId;
+            render();
+        }
+        function logiExportInventoryNow(locId, containerId) {
+            if (!window.XLSX) return alert('La bibliothèque Excel est indisponible.');
+            const items = locId === 'yard' && containerId
+                ? logiAllBoxes('yard').filter(f => f.container && f.container.id === containerId)
+                : logiAllBoxes(locId);
+            const placeName = locId === 'yard' ? 'Yard' : (logiLoc(locId)?.name || locId);
+            const detail = [['Emplacement', 'Conteneur TC', 'Box', 'Zone', 'Lot', 'Référence', 'Désignation', 'Quantité', 'État', 'Commentaire']];
+            for (const f of items) for (const r of f.box.stock || []) detail.push([placeName, f.container?.tc || '', f.box.number, f.box.zone || '', f.box.lot || '', r[0] || '', r[1] || '', num(r[2]), r[3] || '', r[7] || '']);
+            const places = [['Emplacement', 'TC', 'Box', 'Zone', 'Lot', 'Nombre de références', 'Quantité totale']];
+            for (const f of items) places.push([placeName, f.container?.tc || '', f.box.number, f.box.zone || '', f.box.lot || '', (f.box.stock || []).length, (f.box.stock || []).reduce((n, r) => n + num(r[2]), 0)]);
+            for (const a of (S.logi.arrivals || []).filter(x => x.destination === locId)) {
+                places.push(['Nouvel Arrivage', a.originContainer || '', a.sourceNumber || '', '', '', (a.stock || []).length, (a.stock || []).reduce((n, r) => n + num(r[2]), 0)]);
+                for (const r of a.stock || []) detail.push(['Nouvel Arrivage', a.originContainer || '', a.sourceNumber || '', '', '', r[0] || '', r[1] || '', num(r[2]), r[3] || '', `Origine : ${a.originAddress || a.origin || ''}`]);
+            }
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(places), 'Emplacements');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detail), 'Stock détaillé');
+            auditLog('Export inventaire logistique', placeName);
+            XLSX.writeFile(wb, `Inventaire_${locId}_${today().split('/').reverse().join('-')}.xlsx`);
+        }
+        async function logiExportInventory(locId, containerId) {
+            containerId = containerId || null;
+            if (!canPermission('exportData')) return alert('Permission d’exportation absente.');
+            if (SERVER_AUTH_MODE && !(await authorizeServerPermission('exportData', 'Export non autorisé.'))) return;
+            return logiExportInventoryNow(locId, containerId);
+        }
+        function logiTransferSelected(locId, containerId, singleBoxId) {
+            if (!canPermission('transferStock')) return alert('Permission de transfert absente.');
+            const ids = singleBoxId ? [singleBoxId] : [...document.querySelectorAll('.logi-multi-check:checked')].map(x => x.value);
+            if (!ids.length) return alert('Sélectionnez au moins un box à transférer.');
+            logiTransferSources = [...new Set(ids)];
+            logiTransferManualDialog();
+        }
+        function logiTransferManualDialog() {
+            ensureLogiDialogs();
+            const dlgEl = document.getElementById('logiTransferDlg');
+            const sources = logiTransferSources.map(id => logiFindBox(id)).filter(Boolean);
+            if (!sources.length) return alert('Aucun box source valide.');
+            const options = (S.logi.locations || []).map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+            dlgEl.innerHTML = `<h3 class="logi-dialog-title">Transférer ${sources.length} box(es)</h3><div class="logi-form-grid"><label class="wide">Destination<select id="logiTargetKind">${options}</select></label><label class="wide">Commentaire<input id="logiTransferComment" placeholder="Facultatif"></label></div><p class="note" style="padding:0 14px">${sources.map(x => esc(logiAddress(x))).join('<br>')}<br>Les boxes partent dans « Nouvel Arrivage » de la destination. Le réceptionnaire leur donnera ensuite une adresse. Le contenu intégral est conservé.</p><div class="logi-dialog-actions"><button type="button" onclick="this.closest('dialog').close()">Annuler</button><button type="button" onclick="logiCommitManualTransfer()">Transférer</button></div>`;
+            if (typeof dlgEl.showModal === 'function' && !dlgEl.open) dlgEl.showModal();
+        }
+        async function logiCommitManualTransfer() {
+            if (!canPermission('transferStock')) return alert('Permission de transfert absente.');
+            if (!(await authorizeServerPermission('transferStock', 'Transfert non autorisé.'))) return;
+            const kindEl = document.getElementById('logiTargetKind');
+            if (!kindEl) return alert('Fenêtre de transfert indisponible.');
+            const kind = kindEl.value;
+            if (!logiLoc(kind)) return alert('Destination inconnue.');
+            const sources = logiTransferSources.map(id => logiFindBox(id));
+            if (sources.some(x => !x)) return alert('Un box source est introuvable. Aucun transfert effectué.');
+            if (sources.some(x => !(x.box.stock || []).length)) return alert('Un des boxes sélectionnés est vide. Aucun transfert effectué.');
+            if (sources.some(x => x.box.stock.some(r => !rowIsEditable('logi', x.locationId, r)))) return alert('Un box contient des lignes verrouillées. Transfert annulé.');
+            const comment = document.getElementById('logiTransferComment')?.value || '';
+            const arrivals = sources.map(src => ({
+                id: logiId('arrival_'),
+                destination: kind,
+                sourceNumber: String(src.box.number || ''),
+                origin: src.locationId,
+                originAddress: logiAddress(src),
+                originContainer: src.container?.tc || null,
+                receivedAt: new Date().toISOString(),
+                stock: src.box.stock.map(r => normalizeLogiRow(r))
+            }));
+            for (let i = 0; i < sources.length; i++) {
+                const src = sources[i], arrival = arrivals[i];
+                src.box.stock = [];
+                if (src.locationId === 'yard') {
+                    const oldContainer = (S.logi.containers || []).find(c => c.id === src.container?.id);
+                    if (oldContainer) oldContainer.boxes = (oldContainer.boxes || []).filter(b => b.id !== src.box.id);
+                } else {
+                    S.logi.boxes[src.locationId] = (S.logi.boxes[src.locationId] || []).filter(b => b.id !== src.box.id);
+                }
+                S.logi.arrivals.push(arrival);
+                const moved = arrival.stock;
+                S.logi.transfers.unshift({date: today(), time: timeStr(), type: 'arrival', from: src.locationId, to: kind, fromBox: src.box.id, toArrival: arrival.id, qty: moved.reduce((n, r) => n + num(r[2]), 0), rows: moved.length, refs: [...new Set(moved.map(r => String(r[0] || '').trim().toUpperCase()).filter(Boolean))], note: comment});
+                auditLog('Transfert de box vers Nouvel Arrivage', `${arrival.originAddress} → ${logiLoc(kind)?.name || kind} · Nouvel Arrivage`);
+            }
+            if (logiContext && logiTransferSources.includes(logiContext.boxId)) logiContext.boxId = null;
+            logiTransferSources = [];
+            save();
+            if (SERVER_AUTH_MODE) {
+                await SERVER_SAVE_QUEUE;
+                if (SERVER_SAVE_BLOCKED) { try { await loadServerData(); } catch (e) {} render(); return alert('Le transfert n’a pas été enregistré. Les données serveur ont été rechargées.'); }
+            }
+            const dlg = document.getElementById('logiTransferDlg');
+            if (dlg && dlg.open) dlg.close();
+            logiContext = {locationId: kind, containerId: null, boxId: null};
+            logiView[kind] = 'plan';
+            tab = 'logi:' + kind;
+            render();
+            alert(`${arrivals.length} box(es) transféré(s) vers Nouvel Arrivage. Le réceptionnaire pourra les adresser à leur arrivée.`);
+        }
+        function logiOpenPrintDialog(boxId) {
+            const found = logiFindBox(boxId);
+            if (!found) return alert('Box introuvable.');
+            let dlg = $('#logiPrintDlg');
+            if (!dlg) {
+                document.body.insertAdjacentHTML('beforeend', `<dialog id="logiPrintDlg" aria-labelledby="logiPrintTitle" style="width:min(380px,92vw);border:0;border-radius:16px;padding:18px;color:inherit;background:var(--card,#fff)"><h3 id="logiPrintTitle" style="margin:0 0 4px">Impression</h3><div class="note" id="logiPrintSub" style="margin-bottom:12px"></div><div style="display:flex;flex-direction:column;gap:8px"><button type="button" id="logiPrintList">📄 Imprimer liste du box</button><button type="button" id="logiPrintCancel">Annuler</button></div></dialog>`);
+                dlg = $('#logiPrintDlg');
+                $('#logiPrintCancel').onclick = () => dlg.close();
+            }
+            $('#logiPrintSub').textContent = `Box ${found.box.number} · ${(found.box.stock || []).length} référence(s)`;
+            $('#logiPrintList').onclick = () => { dlg.close(); printLogiBoxList(boxId); };
+            dlg.showModal();
+        }
+        function printLogiBoxList(boxId) {
+            const found = logiFindBox(boxId);
+            if (!found) return alert('Box introuvable.');
+            const b = found.box, rows = b.stock || [];
+            const total = rows.reduce((n, r) => n + num(r[2]), 0);
+            const now = new Date().toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'});
+            const w = window.open('', '_blank', 'width=800,height=700');
+            if (!w) return alert('Autorisez les fenêtres contextuelles pour imprimer.');
+            const body = rows.length
+                ? rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="q">${num(r[2]).toLocaleString('fr-FR')}</td><td>${esc(r[3] || '')}</td></tr>`).join('')
+                : '<tr><td colspan="4">Box vide</td></tr>';
+            w.document.open();
+            w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Liste Box ${esc(b.number)}</title><style>@page{margin:10mm}body{font:12px Arial,sans-serif;color:#000;margin:0}h1{font-size:16px;margin:0 0 2px}p{margin:0 0 8px;font-size:11px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #999;padding:3px 4px;text-align:left;vertical-align:top}th{border-bottom:2px solid #000}.q{text-align:right;white-space:nowrap}tfoot td{border-top:2px solid #000;border-bottom:0;font-weight:700}</style></head><body><h1>Box ${esc(b.number)}</h1><p>${esc(logiAddress(found))} · ${now}</p><table><thead><tr><th>Référence</th><th>Désignation</th><th class="q">Qté</th><th>État</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">${rows.length} référence(s)</td><td class="q">${total.toLocaleString('fr-FR')}</td><td></td></tr></tfoot></table><script>window.onload=function(){setTimeout(function(){window.print()},100)}<\/script></body></html>`);
+            w.document.close();
+        }
+        (function addLogiPrintStyles(){const st=document.createElement('style');st.textContent='.logi-arrivals{border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin:12px 0;background:var(--card,rgba(255,255,255,.7))}.logi-arrivals-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.logi-arrivals-head h3{margin:3px 0}.logi-arrival-count{border-radius:99px;padding:6px 10px;background:rgba(245,158,11,.16);font-weight:700}.logi-arrival-card{border-color:#d99b36}.logi-filter-bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0;padding:12px}.logi-filter-bar label{display:flex;flex:1 1 220px;flex-direction:column;gap:5px;font-size:12px}.logi-filter-bar input{min-width:0;width:100%;padding:9px;border:1px solid var(--line,#ccc);border-radius:9px}.logi-select-box{display:flex;align-items:center;gap:5px;font-size:11px;margin-bottom:6px}.logi-select-box input{width:16px;height:16px}.logi-tools{display:flex;gap:8px;flex-wrap:wrap}#logiEditDlg,#logiTransferDlg{width:min(680px,94vw);max-width:680px;border:0;border-radius:16px;padding:0;color:inherit;background:var(--card,#fff)}#logiEditDlg .logi-form-grid,#logiTransferDlg .logi-form-grid{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#logiEditDlg label,#logiTransferDlg label{display:flex;flex-direction:column;gap:5px}#logiEditDlg input,#logiEditDlg select,#logiEditDlg textarea,#logiTransferDlg input,#logiTransferDlg select{width:100%;padding:10px;border:1px solid var(--line,#ccc);border-radius:9px;background:transparent;color:inherit;font:inherit}@media(max-width:650px){.logi-filter-bar{align-items:stretch}.logi-filter-bar>*{width:100%}#logiEditDlg .logi-form-grid,#logiTransferDlg .logi-form-grid{grid-template-columns:1fr}}';document.head.appendChild(st);})();
+
         init();
     </script>
-
-<style id="sq-night-harmony-and-month-filter">/* Consolidé dans sq-design-system */</style>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a686600598f8cc4a',t:'MTc5NzAxMTg4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a686600598f8cc4a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 
     <script>
       (() => {
@@ -8748,12 +9667,61 @@ conformes
         window.addEventListener('online', updateNetworkNotice);
         window.addEventListener('offline', updateNetworkNotice);
         updateNetworkNotice();
-        if ('serviceWorker' in navigator && location.protocol === 'https:') {
-          window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
-              .catch(error => console.warn('Installation PWA indisponible :', error));
-          }, { once: true });
-        }
+
+        /* ---- Gestion conflits / mises à jour PWA ---- */
+        if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+
+        let refreshing = false;
+        // Quand un nouveau SW prend le contrôle → recharger une seule fois.
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          location.reload();
+        });
+
+        const registerAndWatch = async () => {
+          try {
+            const reg = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+
+            // Demande une vérif de mise à jour au démarrage + à chaque retour online.
+            const check = () => { try { reg.update(); } catch (e) {} };
+            check();
+            window.addEventListener('online', check);
+            // Toutes les 30 min si l’onglet reste ouvert.
+            setInterval(check, 30 * 60 * 1000);
+
+            // Nouveau SW en attente → activation immédiate (évite double version).
+            const promote = (worker) => {
+              if (!worker || worker.state === 'redundant') return;
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                worker.postMessage({ type: 'SKIP_WAITING' });
+              }
+              worker.addEventListener('statechange', () => {
+                if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                  worker.postMessage({ type: 'SKIP_WAITING' });
+                }
+              });
+            };
+            if (reg.waiting) promote(reg.waiting);
+            reg.addEventListener('updatefound', () => promote(reg.installing));
+
+            // Helper debug / maintenance (console) : vider caches puis recharger.
+            window.sqClearPwaCaches = async () => {
+              const ready = await navigator.serviceWorker.ready;
+              ready.active && ready.active.postMessage({ type: 'CLEAR_CACHES' });
+              if (window.caches) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+              }
+              location.reload();
+            };
+          } catch (error) {
+            console.warn('Installation PWA indisponible :', error);
+          }
+        };
+
+        if (document.readyState === 'complete') registerAndWatch();
+        else window.addEventListener('load', registerAndWatch, { once: true });
       })();
     </script>
 

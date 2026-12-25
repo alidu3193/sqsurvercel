@@ -1,0 +1,162 @@
+/* HORIZON V25 — Adaptive Workspace. Everything is scoped to Horizon. */
+html[data-design][data-design][data-theme][data-theme][data-design="horizon"][data-hz-ambiance="pearl"]:not([data-theme="dark"]){
+ --wall:#eef3f8;--header-surface:#f9fbfd;--panel-surface:#fff;--head:#e5edf6;--selected:#e1ecfa;--primary:#325f92;--brand-b:#345b87;
+ --hza-divider:#dce5ef;--hza-surface:#f8fbff;
+}
+html[data-design][data-design][data-theme][data-theme][data-design="horizon"][data-hz-ambiance="midnight"][data-theme="dark"]{
+ --wall:#121a29;--solid:#202a3a;--surf:#202b3c;--alt:#263345;--head:#2a3850;--header-surface:#182335;--panel-surface:#233044;
+ --primary:#9ebce9;--selected:#354a68;--selected-text:#d5e8ff;--line:#39485e;--tx:#edf4ff;--mut:#b6c4da;--brand-b:#455e92;
+ --hz-rate-bg:#243654;--hz-rate-end:#3e5073;--hza-divider:#39485e;--hza-surface:#263345;
+}
+html[data-design][data-design][data-theme][data-theme][data-design="horizon"][data-hz-ambiance="midnight"]:not([data-theme="dark"]){
+ --wall:#eef0f7;--head:#e5e9f5;--primary:#4b5e92;--selected:#e5e9fa;--selected-text:#394d80;--brand-b:#4b5e92;
+}
+html[data-design][data-design][data-theme][data-theme][data-design="horizon"][data-hz-ambiance="nature"]:not([data-theme="dark"]){
+ --wall:#eff3ef;--solid:#fff;--surf:#fff;--alt:#f3f6f1;--head:#e5ece5;--header-surface:#f9fbf8;--panel-surface:#fbfcfa;
+ --primary:#476d5f;--accent:#476d5f;--selected:#deeee4;--selected-text:#315c4d;--brand-b:#52776b;
+ --line:#dbe5dc;--tx:#293d36;--mut:#5e7269;--hz-rate-bg:#355f56;--hz-rate-end:#50796b;
+ --hza-divider:#d7e2d9;--hza-surface:#f5f8f4;
+}
+html[data-design][data-design][data-theme][data-theme][data-design="horizon"][data-hz-ambiance="nature"][data-theme="dark"]{
+ --wall:#192522;--solid:#263630;--surf:#263630;--alt:#2c3d34;--head:#34473d;--header-surface:#213029;--panel-surface:#2b3b33;
+ --primary:#a4cfb9;--accent:#a4cfb9;--selected:#365347;--selected-text:#d2ecdf;--brand-b:#4e7768;
+ --line:#40554a;--tx:#e9f2ed;--mut:#b1c5ba;--hz-rate-bg:#305345;--hz-rate-end:#486858;
+}
+#hzaControlTrigger[hidden],.hza-toast[hidden],.hza-button[hidden]{display:none!important}
+html:not([data-design="horizon"]) :is(#hzaControl,#hzaWidgets,#hzaFull,.hza-toast,#hzaControlTrigger){display:none!important}
+html[data-design="horizon"] .hza-brand-mark{overflow:hidden;background:transparent!important}
+html[data-design="horizon"] .hza-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+html[data-design="horizon"] #horizonNavigation .hz-nav-groups{min-height:44px;gap:7px}
+html[data-design="horizon"] #horizonNavigation .hz-nav-pages{min-height:37px;padding:4px 0}
+html[data-design="horizon"] #horizonWorkspace{gap:8px;padding-top:13px}
+html[data-design="horizon"] #horizonWorkspace .hz-tab{border-radius:10px;transition:background-color .15s,border-color .15s}
+html[data-design="horizon"] #horizonWorkspace .hz-tab.active{box-shadow:inset 0 -3px var(--primary),0 2px 5px #20334a0c}
+html[data-design="horizon"] #horizonDock{border-radius:19px;padding:7px;box-shadow:0 12px 34px #182d4b26}
+html[data-design="horizon"] #horizonDock .hz-dock-items{overflow:hidden;min-width:0}
+html[data-design="horizon"] .hza-dock-pins{display:flex;align-items:center;gap:3px;overflow-x:auto;min-width:0;scrollbar-width:none;overscroll-behavior-inline:contain}
+html[data-design="horizon"] .hza-dock-pins::-webkit-scrollbar{display:none}
+html[data-design="horizon"] .hza-dock-actions{display:flex;align-items:center;gap:3px;flex-shrink:0}
+html[data-design="horizon"] #horizonDock button.hz-dock-item{border-radius:10px!important;transition:background-color .16s,color .16s,transform .16s}
+html[data-design="horizon"] #horizonDock button.hz-dock-item:active{transform:scale(.95)}
+html[data-design="horizon"] #horizonPanel{border-radius:16px;box-shadow:0 12px 45px #172a4624}
+html[data-design="horizon"] #horizonPanel .hz-panel-section>.hz-tool{margin:2px 4px 4px 0}
+html[data-design="horizon"] #horizonPanel .hz-tool-label{display:inline}
+html[data-design="horizon"] #hzaControlTrigger{font-size:20px;display:grid;place-items:center;width:40px;height:40px;min-width:40px;padding:0!important;border-radius:12px!important;background:var(--head)!important;color:var(--primary)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+html[data-design="horizon"] :is(#hzaControl,#hzaWidgets,#hzaFull){
+ position:fixed!important;inset:0!important;margin:auto!important;width:min(520px,calc(100vw - 28px))!important;max-width:none!important;max-height:calc(100dvh - 40px)!important;
+ background:var(--surf)!important;color:var(--tx)!important;border:1px solid var(--line)!important;border-radius:22px!important;padding:0!important;overflow:auto!important;
+ box-shadow:0 26px 90px #0e1c3655!important;
+}
+html[data-design="horizon"] :is(#hzaControl,#hzaWidgets,#hzaFull):not([open]){display:none!important}
+html[data-design="horizon"] :is(#hzaControl,#hzaWidgets,#hzaFull)::backdrop{background:#0b182b77;backdrop-filter:blur(4px)}
+html[data-design="horizon"] .hza-dialog-heading{position:sticky!important;top:0;z-index:3;display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px!important;background:var(--surf)!important;border:0!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+html[data-design="horizon"] .hza-dialog-heading h2{margin:0;font-size:20px;letter-spacing:-.04em;color:var(--tx)}
+html[data-design="horizon"] .hza-dialog-body{display:grid;gap:15px;padding:17px 20px 22px;min-width:0}
+html[data-design="horizon"] .hza-section{display:grid;gap:9px;min-width:0;padding-bottom:13px;border-bottom:1px solid var(--line)}
+html[data-design="horizon"] .hza-section:last-child{border:0;padding-bottom:0}
+html[data-design="horizon"] .hza-section h3{font-size:12px;color:var(--mut);font-weight:690;margin:0;letter-spacing:.02em}
+html[data-design="horizon"] .hza-choices{display:flex;gap:7px;flex-wrap:wrap;min-width:0}
+html[data-design="horizon"] :is(.hza-dialog,.hza-table-tools,.hza-dashboard-tools,.hza-widget-actions) button.hza-button{
+ min-height:37px;display:inline-flex;justify-content:center;align-items:center;gap:5px;padding:8px 11px!important;border-radius:9px!important;
+ background:var(--alt)!important;color:var(--tx)!important;border:1px solid var(--line)!important;box-shadow:none!important;font-size:12px;font-weight:650;white-space:normal;
+ transition:background-color .15s,border-color .15s,transform .12s;
+}
+html[data-design="horizon"] :is(.hza-dialog,.hza-table-tools,.hza-dashboard-tools) button.hza-button[aria-pressed="true"]{background:var(--selected)!important;color:var(--selected-text)!important;border-color:var(--primary)!important}
+html[data-design="horizon"] button.hza-button:active{transform:scale(.97)}
+html[data-design="horizon"] button.hza-button:focus-visible,html[data-design="horizon"] :is(#horizonDock,#horizonWorkspace,#horizonNavigation) button:focus-visible{outline:2px solid var(--primary)!important;outline-offset:2px}
+html[data-design="horizon"] .hza-dialog button.hza-button:disabled{opacity:.4;cursor:not-allowed}
+html[data-design="horizon"] .hza-swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-design="horizon"] .hza-swatches .hza-button{display:grid!important;gap:9px;padding:9px!important;overflow:hidden}
+html[data-design="horizon"] .hza-swatches .hza-button::before{content:"";display:block;width:100%;height:41px;background:linear-gradient(90deg,#afc4da 28%,#fff 28%);border:5px solid #e2eaf4;border-top:8px solid #e2eaf4;border-radius:5px}
+html[data-design="horizon"] .hza-swatches .hza-button[data-hza-key="ambiance:midnight"]::before{background:linear-gradient(90deg,#48617c 28%,#27374e 28%);border-color:#1a2738}
+html[data-design="horizon"] .hza-swatches .hza-button[data-hza-key="ambiance:nature"]::before{background:linear-gradient(90deg,#a0b8a9 28%,#fbfcf9 28%);border-color:#e0e8df}
+html[data-design="horizon"] .hza-hint{font-size:12px;color:var(--mut);margin:0;line-height:1.5}
+html[data-design="horizon"] .hza-widget-list{display:grid;gap:5px}
+html[data-design="horizon"] .hza-widget-row{display:flex;align-items:center;gap:6px;min-width:0}
+html[data-design="horizon"] .hza-widget-label{display:flex;gap:8px;align-items:center;flex:1;min-width:0;color:var(--tx);font-size:13px;cursor:pointer}
+html[data-design="horizon"] .hza-widget-label input{width:19px!important;height:19px!important;accent-color:var(--primary);flex:none}
+html[data-design="horizon"] .hza-widget-row button{min-width:38px}
+html[data-design="horizon"] .hza-toast{position:fixed;z-index:1000;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 30px);background:var(--tx);color:var(--surf);font-size:12px;font-weight:650;padding:12px 18px;border-radius:12px;box-shadow:0 10px 28px #182b4533;pointer-events:none}
+html[data-design="horizon"] .hza-dashboard-tools{display:flex;justify-content:flex-end;align-items:center;gap:7px}
+html[data-design="horizon"] .hza-dashboard-tools button{color:var(--primary)!important}
+html[data-design="horizon"] [data-hza-widget]{position:relative;min-width:0}
+html[data-design="horizon"] .hza-widget-actions{position:absolute;right:8px;top:7px;display:flex;align-items:center;gap:3px;z-index:2}
+html[data-design="horizon"] .hza-widget-actions button.hza-button{min-height:25px;min-width:26px;font-size:14px;padding:2px 5px!important;background:var(--surf)!important;color:var(--mut)!important}
+html[data-design="horizon"] .hza-widget-actions [draggable=true]{cursor:grab}
+html[data-design="horizon"] .hza-widget-actions [draggable=true]:active{cursor:grabbing}
+html[data-design="horizon"] .hzd-chart-head{padding-right:64px}
+html[data-design="horizon"] .hzd-metric-head,html[data-design="horizon"] .hzd-insight>span{padding-right:24px}
+html[data-design="horizon"] .hza-drop-target{outline:2px dashed var(--primary);outline-offset:-3px}
+html[data-design="horizon"] .hza-widget-hidden,html[data-design="horizon"] .hza-all-hidden{display:none!important}
+html[data-design="horizon"] .hzd-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-design="horizon"] .hzd-chart:nth-child(5){grid-column:auto}
+html[data-design="horizon"] .hzd-chart-grid>.hzd-chart[data-hzd-id="c1"]{grid-column:auto}
+html[data-design="horizon"] .hzd-chart .hzd-plot{min-width:0}
+html[data-design="horizon"] .hza-chart-placeholder{min-height:310px;border-radius:14px;background:var(--alt);border:1px dashed var(--line)}
+html[data-design="horizon"] #hzaFull{width:min(1100px,calc(100vw - 24px))!important}
+html[data-design="horizon"] #hzaFull .hzd-chart{box-shadow:none;border:0;padding:10px;margin:0;min-width:0}
+html[data-design="horizon"] #hzaFull .hzd-plot{height:clamp(240px,53dvh,620px)}
+html[data-design="horizon"] #hzaFull .hza-widget-actions{display:none}
+html[data-design="horizon"] .hza-chart-loading::after{content:"";position:absolute;inset:16% 8% 12%;border-radius:8px;pointer-events:none;background:linear-gradient(90deg,var(--alt),var(--head),var(--alt));background-size:200% 100%;animation:hza-shimmer 1.4s linear infinite;opacity:.85}
+@keyframes hza-shimmer{to{background-position:-200% 0}}
+html[data-design="horizon"] .hza-table-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin:5px 0 9px;min-width:0}
+html[data-design="horizon"] .hza-table-mode{margin-right:auto;min-width:0}
+html[data-design="horizon"] .hza-table-tools .hza-choices{flex-wrap:nowrap}
+html[data-design="horizon"] main .tb-card{overflow:auto!important;overscroll-behavior-inline:contain;scrollbar-width:thin}
+html[data-design="horizon"] main table.tb thead th{position:sticky!important;top:0;z-index:4!important;background:var(--head)!important}
+html[data-design="horizon"][data-hz-pin="true"] main table.tb :is(td,th).ref-col{position:sticky!important;left:0;z-index:3!important;background:var(--surf)!important;box-shadow:3px 0 5px #20344c0e}
+html[data-design="horizon"][data-hz-pin="true"] main table.tb th.ref-col{background:var(--head)!important;z-index:6!important}
+html[data-design="horizon"] main table.tb tbody tr:nth-child(even) td:not([class*="l1"]):not([class*="l2"]):not([class*="l3"]){background-color:var(--alt)}
+html[data-design="horizon"] main table.tb tbody tr:focus-within td{box-shadow:inset 0 2px var(--selected),inset 0 -2px var(--selected)}
+html[data-design="horizon"] main table.tb td:focus-within{outline:2px solid var(--primary);outline-offset:-2px}
+html[data-design="horizon"] main table.tb tbody tr:hover td:not([class*="l1"]):not([class*="l2"]):not([class*="l3"]){background-color:var(--selected)}
+html[data-design="horizon"] main .m-record:focus-within{border-color:var(--primary)!important}
+html[data-design="horizon"][data-hz-density="compact"] main table.tb :is(td,th){padding-block:2px!important;font-size:11px}
+html[data-design="horizon"][data-hz-density="compact"] main table.tb :is(input,select){min-height:29px!important;padding-block:3px!important;font-size:11px}
+html[data-design="horizon"][data-hz-density="compact"] main .m-record{padding:9px!important}
+html[data-design="horizon"][data-hz-density="comfortable"] main table.tb :is(td,th){padding-block:9px!important;font-size:13px}
+html[data-design="horizon"][data-hz-density="comfortable"] main table.tb :is(input,select){min-height:42px!important;font-size:13px}
+html[data-design="horizon"][data-hz-density="comfortable"] main .m-record{padding:19px!important}
+html[data-design="horizon"] main .m-record-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+html[data-design="horizon"] main .m-record{min-width:0}
+html[data-design="horizon"] main .m-record-head{flex-wrap:wrap}
+html[data-design="horizon"] #horizonProgress:not([hidden]){height:4px;border-radius:4px;background:var(--head)}
+@container hzd (max-width:780px){html[data-design="horizon"] .hzd-chart-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ html[data-design="horizon"] #hzaControlTrigger{width:38px;min-width:38px;height:39px}
+ html[data-design="horizon"] #horizonNavigation .hz-nav-groups{gap:4px;min-height:42px}
+ html[data-design="horizon"] #horizonNavigation button.hz-group{padding:6px 10px!important;min-height:42px}
+ html[data-design="horizon"] #horizonNavigation .hz-nav-pages{min-height:38px}
+ html[data-design="horizon"] #horizonWorkspace button.hz-tool{min-height:40px;min-width:40px}
+ html[data-design="horizon"] #horizonWorkspace .hz-tools{flex-wrap:wrap}
+ html[data-design="horizon"] #horizonDock{padding:6px;bottom:calc(7px + env(safe-area-inset-bottom,0px));left:max(7px,env(safe-area-inset-left));right:max(7px,env(safe-area-inset-right))}
+ html[data-design="horizon"] #horizonDock button.hz-dock-item{min-height:45px!important;min-width:44px!important;padding:5px 6px!important}
+ html[data-design="horizon"] .hza-dock-actions{border-left:1px solid var(--line);padding-left:4px}
+ html[data-design="horizon"] .hza-dock-pins{flex:1}
+ html[data-design="horizon"] #horizonDock .hz-dock-divider{display:none}
+ html[data-design="horizon"] #horizonPanel{top:auto;bottom:calc(72px + env(safe-area-inset-bottom,0px));right:8px;left:8px;width:auto;max-height:65dvh}
+ html[data-design="horizon"] :is(#hzaControl,#hzaWidgets,#hzaFull){inset:auto 0 0!important;margin:0 auto!important;width:100%!important;max-height:88dvh!important;border-radius:22px 22px 0 0!important}
+ html[data-design="horizon"] .hza-dialog-body{padding:14px 15px calc(18px + env(safe-area-inset-bottom,0px))}
+ html[data-design="horizon"] .hza-dialog-heading{padding:15px!important}
+ html[data-design="horizon"] :is(.hza-dialog,.hza-table-tools,.hza-dashboard-tools) button.hza-button{min-height:44px}
+ html[data-design="horizon"] .hza-widget-actions [draggable=true]{display:none!important}
+ html[data-design="horizon"] .hza-widget-actions button.hza-button{min-height:36px;min-width:36px}
+ html[data-design="horizon"] .hzd-metric-head,html[data-design="horizon"] .hzd-insight>span{padding-right:0}
+ html[data-design="horizon"] .hzd-chart-head{padding-right:38px}
+ html[data-design="horizon"] .hzd-chart-grid{grid-template-columns:minmax(0,1fr)}
+ html[data-design="horizon"] .hza-table-tools{justify-content:flex-start;gap:6px}
+ html[data-design="horizon"] .hza-table-mode{flex:1 1 100%;margin:0}
+ html[data-design="horizon"] .hza-table-tools .hza-choices>*{flex:1}
+ html[data-design="horizon"] main .m-record-list{grid-template-columns:minmax(0,1fr)!important}
+ html[data-design="horizon"] main table.tb :is(input,select){min-height:42px!important;font-size:13px!important}
+ html[data-design="horizon"] main .tb-card{max-height:62dvh}
+ html[data-design="horizon"] main .m-fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+ html[data-design="horizon"] #hzaFull .hzd-plot{height:48dvh}
+}
+@media(prefers-reduced-motion:reduce){html[data-design="horizon"] :is(.hza-button,.hz-dock-item,.hz-tab),html[data-design="horizon"] .hza-chart-loading::after{animation:none!important;transition:none!important;transform:none!important}}
+html[data-design="horizon"][data-hz-motion="reduced"] :is(main>*,.hza-button,.hz-dock-item,.hz-tab,.hz-progress>span),html[data-design="horizon"][data-hz-motion="reduced"] .hza-chart-loading::after{animation:none!important;transition:none!important}
+html[data-design="horizon"] .hzd-performance:has(.hza-all-hidden){grid-template-columns:minmax(0,1fr)}
+html[data-design="horizon"] .hzd-metric strong,html[data-design="horizon"] .hzd-insight strong{animation:hza-value .22s ease-out both}
+@keyframes hza-value{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){html[data-design="horizon"] :is(.hzd-metric,.hzd-insight) strong{animation:none!important}}
+html[data-design="horizon"][data-hz-motion="reduced"] :is(.hzd-metric,.hzd-insight) strong{animation:none!important}

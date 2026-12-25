@@ -1,0 +1,187 @@
+/* Revalorisation — Aurora Design System v22
+   Presentation only. The four palettes share semantic tokens, not colors. */
+html[data-design][data-design][data-theme][data-theme][data-design="ios-glass"] {
+  --wall: radial-gradient(ellipse at 4% 3%, #b6d8fb 0%, transparent 48%), radial-gradient(ellipse at 94% 4%, #d4c9ff 0%, transparent 52%), radial-gradient(ellipse at 90% 94%, #b7e7e4 0%, transparent 48%), #edf0f9;
+  --solid:#f7f9fd; --surf:rgba(250,252,255,.82); --head:#edf2fc; --alt:#f3f6fb;
+  --sidebar-surface:rgba(245,249,255,.64); --header-surface:rgba(247,250,255,.70); --panel-surface:#f9fbff;
+  --primary:#285fe3; --accent:#285fe3; --on:#fff; --tx:#17243b; --mut:#53647c; --line:rgba(64,86,128,.17);
+  --selected:#dce8ff; --selected-text:#204fb7; --brand-a:#6bb8ff; --brand-b:#6354e5;
+  --radius-card:20px; --radius-shell:24px; --radius-control:12px; --material:blur(24px) saturate(145%);
+  --edge:inset 0 1px 0 rgba(255,255,255,.87); --drop:0 12px 32px rgba(47,65,109,.10);
+}
+html[data-design][data-design][data-theme][data-theme][data-design="ios-glass"][data-theme="dark"] {
+  --wall:radial-gradient(ellipse at 6% 0%,#203c6d 0%,transparent 55%),radial-gradient(ellipse at 100% 5%,#382659 0%,transparent 54%),radial-gradient(ellipse at 92% 100%,#124747 0%,transparent 52%),#0d1426;
+  --solid:#182337; --surf:rgba(29,41,62,.91); --head:#293a55; --alt:#223047;
+  --sidebar-surface:rgba(20,31,49,.75); --header-surface:rgba(25,36,55,.82); --panel-surface:#1d2a40;
+  --primary:#76a5ff; --accent:#76a5ff; --on:#12203a; --tx:#f2f6ff; --mut:#adbbd1; --line:rgba(173,195,235,.16);
+  --selected:#2f456b; --selected-text:#c5dbff; --brand-a:#439dfb; --brand-b:#6654df;
+  --edge:inset 0 1px 0 rgba(255,255,255,.08); --drop:0 15px 38px rgba(0,0,0,.24);
+}
+html[data-design][data-design][data-theme][data-theme][data-design="evasion"] {
+  --wall:linear-gradient(145deg,#f4f2ec,#e9eee6 100%);
+  --solid:#fffefa; --surf:#fffefa; --head:#e8eee6; --alt:#f5f6f0;
+  --sidebar-surface:#f8f8f1; --header-surface:#fffefa; --panel-surface:#fffefa;
+  --primary:#176d53; --accent:#176d53; --on:#fff; --tx:#21382f; --mut:#5b6c60; --line:#d6ded3;
+  --selected:#dceade; --selected-text:#135f46; --brand-a:#54967b; --brand-b:#176d53;
+  --radius-card:12px; --radius-shell:14px; --radius-control:8px; --material:none;
+  --edge:inset 0 1px 0 rgba(255,255,255,.8); --drop:0 3px 12px rgba(35,66,43,.07);
+}
+html[data-design][data-design][data-theme][data-theme][data-design="evasion"][data-theme="dark"] {
+  --wall:linear-gradient(145deg,#13241e,#182521); --solid:#21342b; --surf:#21342b; --head:#2d4338; --alt:#293b31;
+  --sidebar-surface:#1a2c24; --header-surface:#21342b; --panel-surface:#263b30;
+  --primary:#84c9a3; --accent:#84c9a3; --on:#123021; --tx:#eff8ef; --mut:#b0c7b8; --line:#3b5144;
+  --selected:#365546; --selected-text:#bcebd1; --brand-a:#519b76; --brand-b:#26745a;
+  --edge:inset 0 1px 0 rgba(255,255,255,.04); --drop:0 4px 14px rgba(0,0,0,.15);
+}
+/* Alias the legacy palette so charts, reference fields and modals stay consistent. */
+html[data-design][data-design][data-theme][data-theme][data-design] {
+  --bg:var(--solid); --card:var(--surf); --card-solid:var(--solid); --br:var(--line); --hv:var(--head);
+  --brand-slate:var(--primary); --brand-slate-dark:var(--selected-text); --brand-slate-ink:var(--tx);
+  --brand-sage:var(--primary); --brand-sage-dark:var(--selected-text); --brand-sand:var(--solid); --brand-sand-warm:var(--head);
+  --glass-primary:var(--primary); --glass-primary-ink:var(--on); --glass-ink:var(--tx); --glass-muted:var(--mut);
+  --glass-strong:var(--surf); --glass-border:var(--line); --glass-border-soft:var(--line);
+  --glass:var(--material); --b:var(--primary); --b2:var(--accent); --kp:var(--primary);
+  --focus:0 0 0 3px color-mix(in srgb,var(--primary) 24%, transparent); --focus-ring:var(--primary);
+  --font:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  font-family:var(--font); -webkit-font-smoothing:antialiased;
+}
+html[data-design][data-design][data-theme][data-theme] body {font-family:var(--font);background:var(--wall) fixed!important;color:var(--tx)}
+html[data-design][data-design][data-theme][data-theme] .app-shell,
+html[data-design][data-design][data-theme][data-theme] .app-main {background:transparent!important}
+html[data-design][data-design][data-theme][data-theme] body::after {display:none!important}
+html[data-design][data-design][data-theme][data-theme] :is(.card,.kpi,.ss-box,.ss-card,.m-record,.m-ref-card,.m-faux-card,.m-hero,.logi-box-card,.logi-arrival-card,.caisse-card,.tb-card,.logi-table-wrap,.tb-filter-panel,.tb-actions-panel,.row-filter,.m-filter-panel,.m-kpi3>div) {
+  background:var(--surf)!important;border:1px solid var(--line)!important;border-radius:var(--radius-card)!important;box-shadow:var(--edge),var(--drop)!important;backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+}
+html[data-design][data-design][data-theme][data-theme] :is(.kpi,.desktop-hero,.m-record,.ss-card){transform:none!important}
+html[data-design][data-design][data-theme][data-theme] .sidebar {
+  background:var(--sidebar-surface)!important;color:var(--tx)!important;border:1px solid var(--line)!important;border-radius:var(--radius-shell)!important;
+  box-shadow:var(--edge),var(--drop)!important;backdrop-filter:var(--material)!important;-webkit-backdrop-filter:var(--material)!important;
+}
+html[data-design][data-design][data-theme][data-theme] :is(.sidebar-top,.sidebar-bottom){background:transparent!important;border-color:var(--line)!important}
+html[data-design][data-design][data-theme][data-theme] .sidebar-top{padding:16px 12px;min-height:72px}
+html[data-design][data-design][data-theme][data-theme] .brand-text{color:var(--tx)!important;font-size:13px;font-weight:750;letter-spacing:-.025em}
+html[data-design][data-design][data-theme][data-theme] :is(.brand-mark,.react-user-avatar){background:linear-gradient(145deg,var(--brand-a),var(--brand-b))!important;color:white!important;border-radius:13px!important;box-shadow:inset 0 1px 0 #ffffff55,0 5px 13px #22365625!important}
+html[data-design][data-design][data-theme][data-theme] .sidebar-caption{letter-spacing:.07em;font-size:10px;color:var(--mut);padding:19px 16px 10px}
+html[data-design][data-design][data-theme][data-theme] .sidebar nav{padding:0 10px 14px;gap:8px}
+html[data-design][data-design][data-theme][data-theme] .sidebar :is(.group-tab,.sub-tab){color:var(--mut)!important;background:transparent!important;box-shadow:none!important;border:1px solid transparent!important;border-radius:var(--radius-control)!important;min-height:39px}
+html[data-design][data-design][data-theme][data-theme] .sidebar :is(.group-tab,.sub-tab):hover{background:var(--head)!important;color:var(--tx)!important;transform:none}
+html[data-design][data-design][data-theme][data-theme] .sidebar :is(.group-tab.on,.sub-tab.on){background:var(--selected)!important;color:var(--selected-text)!important;font-weight:750;box-shadow:var(--edge)!important}
+html[data-design][data-design][data-theme][data-theme] .sidebar .sub-tab.on{box-shadow:inset 3px 0 var(--primary)!important}
+html[data-design][data-design][data-theme][data-theme] .sidebar .nav-icon{color:var(--primary)}
+html[data-design][data-design][data-theme][data-theme] .sidebar .group-children{border-color:var(--line);margin-left:24px}
+html[data-design][data-design][data-theme][data-theme] .sidebar-bottom-mark{color:#41ab79}
+html[data-design][data-design][data-theme][data-theme] header.m-appbar {
+  background:var(--header-surface)!important;color:var(--tx)!important;border:1px solid var(--line)!important;border-radius:var(--radius-shell)!important;
+  box-shadow:var(--edge),var(--drop)!important;backdrop-filter:var(--material)!important;-webkit-backdrop-filter:var(--material)!important;
+  min-height:75px;padding:13px 18px!important;justify-content:space-between;align-items:center;flex-wrap:nowrap;overflow:visible;z-index:60!important;
+}
+html[data-design][data-design][data-theme][data-theme] header.m-appbar::after {display:none}
+html[data-design][data-design][data-theme][data-theme] .header-title{min-width:0;flex:1}
+html[data-design][data-design][data-theme][data-theme] .header-title > div{min-width:0}
+html[data-design][data-design][data-theme][data-theme] .header-title h1{font-size:24px!important;line-height:1.18;color:var(--tx)!important;font-weight:760;letter-spacing:-.042em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-design][data-design][data-theme][data-theme] .header-subtitle{color:var(--mut);font-size:12px!important;margin-top:4px}
+html[data-design][data-design][data-theme][data-theme] .header-actions{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:12px;flex:0 0 auto!important;width:auto!important;margin:0 0 0 auto!important}
+html[data-design][data-design][data-theme][data-theme] #clk{color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-design][data-design][data-theme][data-theme] :is(button:not(.sidebar button):not(.bnav button),.btn) {
+  border:1px solid var(--line)!important;border-radius:var(--radius-control)!important;background:var(--head)!important;color:var(--tx)!important;box-shadow:var(--edge)!important;
+  transition:background .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+html[data-design][data-design][data-theme][data-theme] body :is(.tb-btn.tb-primary,button.pri,.ui-btn.pri,#lgBtn,.m-fab) {
+  background:var(--primary)!important;border-color:transparent!important;color:var(--on)!important;box-shadow:0 5px 13px color-mix(in srgb,var(--primary) 23%,transparent)!important;
+}
+html[data-design][data-design][data-theme][data-theme] body :is(.tb-btn.tb-danger,button.x){color:var(--danger)!important}
+html[data-design][data-design][data-theme][data-theme] :is(.sidebar-toggle,.header-menu-button){background:var(--head)!important;border:1px solid var(--line)!important;color:var(--tx)!important;border-radius:var(--radius-control)!important;box-shadow:none!important}
+html[data-design][data-design][data-theme][data-theme] :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {background:var(--solid)!important;color:var(--tx)!important;border:1px solid var(--line)!important;border-radius:var(--radius-control)!important;box-shadow:none!important}
+html[data-design][data-design][data-theme][data-theme] :is(input[type=checkbox],input[type=radio]) {accent-color:var(--primary)}
+html[data-design][data-design][data-theme][data-theme] body main table td :is(input:not([type=checkbox]):not([type=radio]),select){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:inherit!important}
+html[data-design][data-design][data-theme][data-theme] body main table td :is(input,select):focus{box-shadow:inset 0 0 0 2px var(--primary)!important}
+html[data-design][data-design][data-theme][data-theme] :is(button,summary,input,select,textarea):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+html[data-design][data-design][data-theme][data-theme] .tb-head{align-items:center;gap:10px;margin-bottom:12px}
+html[data-design][data-design][data-theme][data-theme] .tb-head h2{font-size:21px;font-weight:750;letter-spacing:-.035em;margin-bottom:5px}
+html[data-design][data-design][data-theme][data-theme] main :is(.tb-filter-panel,.tb-actions-panel,.row-filter) summary{min-height:43px;padding:8px 14px!important;color:var(--tx)!important}
+html[data-design][data-design][data-theme][data-theme] .tb-actions-row{gap:10px;margin:12px 0;background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-design][data-design][data-theme][data-theme] .tb-actions-row .tb-add-main{min-height:42px;padding:8px 18px}
+html[data-design][data-design][data-theme][data-theme] main table{background:var(--surf)}
+html[data-design][data-design][data-theme][data-theme] main table th{background:var(--head)!important;color:var(--tx)!important;padding:11px 6px;font-weight:700}
+html[data-design][data-design][data-theme][data-theme] body main table td.empty{padding:42px 14px!important;color:var(--mut)!important;text-align:center}
+html[data-design][data-design][data-theme][data-theme] .tb-count{display:inline-flex;background:var(--head)!important;color:var(--mut)!important;border:1px solid var(--line)!important;border-radius:999px!important;padding:5px 9px;font-size:11px;font-weight:650}
+html[data-design][data-design][data-theme][data-theme] :is(.ss-chip.on,.sh-chip.on){background:var(--selected)!important;color:var(--selected-text)!important;border-color:var(--primary)!important}
+html[data-design][data-design][data-theme][data-theme] :is(dialog,#loginScreen .lg-card){background:var(--panel-surface)!important;color:var(--tx)!important;border:1px solid var(--line)!important;border-radius:var(--radius-card)!important;box-shadow:0 24px 80px #0004!important}
+html[data-design][data-design][data-theme][data-theme] #loginScreen{background:var(--wall)!important}
+html[data-design][data-design][data-theme][data-theme] #loginScreen .lg-card{max-width:min(440px,calc(100vw - 32px));padding:32px}
+html[data-design][data-design][data-theme][data-theme] #loginScreen .lg-card h1{letter-spacing:-.04em}
+html[data-design][data-design][data-theme][data-theme] .bnav{background:var(--header-surface)!important;border:1px solid var(--line)!important;box-shadow:var(--drop)!important;backdrop-filter:var(--material)!important;border-radius:var(--radius-shell)!important}
+html[data-design][data-design][data-theme][data-theme] .bnav button.on{background:var(--selected)!important;color:var(--selected-text)!important;border-radius:var(--radius-control)!important}
+html[data-design][data-design][data-theme][data-theme] body header [hidden]{display:none!important}
+html[data-design][data-design][data-theme][data-theme] body :is(button,select,input):disabled{opacity:.52;cursor:not-allowed}
+@media(min-width:761px){
+ html[data-design][data-design][data-theme][data-theme] .sidebar{margin:12px 0 12px 12px!important;top:12px;height:calc(100vh - 24px)}
+ html[data-design][data-design][data-theme][data-theme] body:not(.sidebar-collapsed) .sidebar{width:254px;flex-basis:254px}
+ html[data-design][data-design][data-theme][data-theme] body.sidebar-collapsed .sidebar{width:76px;flex-basis:76px}
+ html[data-design][data-design][data-theme][data-theme] header.m-appbar{margin:12px 16px 0!important;top:12px}
+ html[data-design][data-design][data-theme][data-theme] .header-menu-button{display:none!important}
+ html[data-design][data-design][data-theme][data-theme] main{padding:20px 18px!important;max-width:none}
+ html[data-design][data-design][data-theme][data-theme] .tb-card{max-height:calc(100vh - 240px)}
+}
+@media(max-width:760px){
+ html[data-design][data-design][data-theme][data-theme] .sidebar{margin:0!important;top:0;height:100dvh;background:var(--panel-surface)!important;border-radius:0 var(--radius-shell) var(--radius-shell) 0!important;z-index:90}
+ html[data-design][data-design][data-theme][data-theme] header.m-appbar{display:flex!important;flex-direction:row!important;position:sticky!important;top:0;margin:0!important;padding:9px 12px!important;min-height:65px;border-radius:0 0 17px 17px!important}
+ html[data-design][data-design][data-theme][data-theme] .header-title{display:flex;align-items:center;gap:8px;width:auto}
+ html[data-design][data-design][data-theme][data-theme] .header-title h1{font-size:18px!important}
+ html[data-design][data-design][data-theme][data-theme] .header-menu-button{display:grid!important;min-width:40px;min-height:40px}
+ html[data-design][data-design][data-theme][data-theme] :is(#clk,.header-subtitle){display:none!important}
+ html[data-design][data-design][data-theme][data-theme] main{padding:15px 12px 105px!important}
+ html[data-design][data-design][data-theme][data-theme] .bnav{left:9px;right:9px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+
+/* Account & appearance popover. Same markup in React and offline fallback. */
+#reactUserMenu{position:relative;display:flex;align-items:center;z-index:120}
+.react-user-menu{position:relative}
+html[data-design][data-design][data-theme][data-theme] button.react-user-trigger{display:flex;align-items:center;gap:10px;min-height:48px;padding:5px 10px 5px 6px!important;background:var(--surf)!important;border-radius:16px!important;box-shadow:var(--edge)!important;text-align:left}
+.react-user-avatar{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;font-size:12px;font-weight:780;letter-spacing:-.03em}
+.react-user-label{display:flex;flex-direction:column;gap:1px;max-width:174px;min-width:0}
+.react-user-label strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+.react-user-label small{font-size:10px;font-weight:500;color:var(--mut)}
+.react-user-chevron{font-size:14px;color:var(--mut)}
+.react-user-panel{position:absolute;z-index:120;right:0;top:calc(100% + 12px);width:326px;max-height:min(78vh,640px);overflow:auto;padding:12px;border:1px solid var(--line);border-radius:22px;background:var(--panel-surface);color:var(--tx);box-shadow:0 25px 72px #0a152f38,var(--edge);display:flex;flex-direction:column;gap:4px;animation:menuEnter .17s ease-out}
+.react-user-identity{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:6px 4px 13px;margin-bottom:4px}
+.react-user-identity .react-user-avatar{width:40px;height:40px;flex-basis:40px}
+.react-user-identity div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.react-user-identity strong{font-size:13px;overflow-wrap:anywhere}
+.react-user-identity small{font-size:11px;color:var(--mut)}
+.react-menu-caption{padding:9px 4px 4px;font-size:11px;font-weight:700;color:var(--mut)}
+html[data-design][data-design][data-theme][data-theme] .react-user-panel button.react-menu-action{width:100%;border:1px solid transparent!important;background:transparent!important;text-align:left;min-height:38px;padding:8px 9px!important;box-shadow:none!important;font-size:12px;display:flex;align-items:center;gap:9px}
+html[data-design][data-design][data-theme][data-theme] .react-user-panel button.react-menu-action:hover{background:var(--head)!important}
+.react-menu-action > span:first-child{width:20px;text-align:center;color:var(--primary)}
+html[data-design][data-design][data-theme][data-theme] .react-user-panel .react-menu-logout{color:var(--danger)!important}
+.react-menu-separator{height:1px;background:var(--line);margin:6px 0}
+.react-theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+html[data-design][data-design][data-theme][data-theme] .react-user-panel button.react-theme-card{display:flex;flex-direction:column;gap:7px;position:relative;padding:6px!important;text-align:left;background:transparent!important;border:1px solid var(--line)!important;border-radius:13px!important;box-shadow:none!important;min-width:0}
+html[data-design][data-design][data-theme][data-theme] .react-user-panel button.react-theme-card[aria-pressed="true"]{border:2px solid var(--primary)!important;padding:5px!important;background:var(--selected)!important}
+.react-theme-swatch{display:grid;grid-template-columns:25% 1fr;gap:5px;border-radius:8px;height:54px;padding:6px;overflow:hidden;background:linear-gradient(135deg,#a9d4ff,#d0befa,#b7ede5)}
+.react-theme-swatch.evasion{background:#e1e9dd}
+.react-swatch-rail{border-radius:5px;background:#ffffffe0;box-shadow:inset 0 0 0 1px #00000010}
+.react-swatch-content{display:grid;grid-template-rows:11px 1fr;gap:4px}
+.react-swatch-content span{border-radius:4px;background:#ffffffd9}
+.react-swatch-content span:last-child{background:repeating-linear-gradient(180deg,#ffffffc9 0 8px,#c7d6ec99 8px 9px)}
+.evasion .react-swatch-rail{background:#297455}
+.evasion .react-swatch-content span{background:#fdfdf7}
+.react-theme-card strong{font-size:11.5px;padding:0 2px;white-space:nowrap}
+.react-theme-card small{font-size:10px;color:var(--mut);padding:0 2px}
+.react-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:var(--head);border-radius:12px}
+html[data-design][data-design][data-theme][data-theme] .react-user-panel button.react-mode{border:1px solid transparent!important;background:transparent!important;min-height:34px;border-radius:9px!important;font-size:12px;padding:6px!important;box-shadow:none!important}
+html[data-design][data-design][data-theme][data-theme] .react-user-panel button.react-mode[aria-pressed="true"]{background:var(--panel-surface)!important;color:var(--selected-text)!important;border-color:var(--line)!important;box-shadow:0 2px 5px #0001!important;font-weight:720}
+@keyframes menuEnter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ html[data-design][data-design][data-theme][data-theme] button.react-user-trigger{padding:4px!important;min-height:44px}
+ .react-user-label,.react-user-chevron{display:none}
+ .react-user-panel{position:absolute;width:min(326px,calc(100vw - 24px));right:0;max-height:calc(100dvh - 80px)}
+}
+@media(prefers-reduced-motion:reduce){.react-user-panel,main>*{animation:none!important}button{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){html[data-design][data-design][data-theme][data-theme] body :is(.sidebar,header.m-appbar,.bnav){background:var(--solid)!important;backdrop-filter:none!important}}
+/* Theme-specific dashboard hero; always maintain a high-contrast foreground. */
+html[data-design="ios-glass"][data-design][data-theme][data-theme] :is(.desktop-hero,.m-hero){background:radial-gradient(ellipse at 98% 0%,#8a74ec,transparent 60%),linear-gradient(130deg,#235bd0,#446dd9 65%,#594bc0)!important;color:#fff!important;border-radius:var(--radius-card)!important;border:1px solid #ffffff30!important;box-shadow:var(--drop)!important}
+html[data-design="evasion"][data-design][data-theme][data-theme] :is(.desktop-hero,.m-hero){background:linear-gradient(120deg,#15583f,#277255 65%,#397c62)!important;color:#fff!important;border-radius:var(--radius-card)!important;border:1px solid #ffffff20!important;box-shadow:var(--drop)!important}
+html[data-design][data-design][data-theme][data-theme] :is(.desktop-hero,.m-hero) :is(h2,p,span,b,small){color:white!important;-webkit-text-fill-color:white}
+html[data-design][data-design][data-theme][data-theme] .desktop-hero::before{animation:none}
+@media(max-width:760px){html[data-design][data-design][data-theme][data-theme] body.sidebar-open::before{display:block!important}}

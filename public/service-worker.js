@@ -5,8 +5,9 @@
    - HTML toujours réseau d’abord (mise à jour immédiate si online)
    - service-worker.js / API jamais mis en cache
 */
-const CACHE_NAME = 'rm-pwa-v17-caisses';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE_NAME = 'rm-pwa-v25-adaptive-workspace';
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/manifest.webmanifest?v=25', '/icons/icon-192.png?v=25', '/icons/icon-512.png?v=25', '/icons/icon-maskable-192.png?v=25', '/icons/icon-maskable-512.png?v=25', '/icons/apple-touch-icon.png?v=25', '/icons/favicon-32.png?v=25', '/icons/favicon-48.png?v=25',
+  '/css/app.css?v=25', '/css/shell.css?v=25', '/css/horizon.css?v=25', '/css/horizon-adaptive.css?v=25', '/js/13-horizon-adaptive.js?v=25', '/js/09-shell.js?v=25', '/js/10-react-shell.js?v=25', '/js/11-horizon.js?v=25', '/js/12-horizon-dashboard.js?v=25', '/js/01-base-dialogues.js?v=25', '/js/02-sessions-droits.js?v=25', '/js/03-tableaux-references.js?v=25', '/js/04-excel-synthese.js?v=25', '/js/05-rendu-interface.js?v=25', '/js/06-logistique.js?v=25', '/js/07-modules.js?v=25', '/js/08-pwa.js?v=25'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -98,6 +99,23 @@ self.addEventListener('fetch', event => {
           'Connexion indisponible. Connectez-vous à Internet puis réessayez.',
           { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
         );
+      }
+    })());
+    return;
+  }
+
+  // Styles et scripts : réseau d’abord, cache en secours hors ligne.
+  if (url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/')) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && response.type === 'basic') {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch (error) {
+        return (await caches.match(request)) || Response.error();
       }
     })());
     return;

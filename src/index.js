@@ -21,7 +21,6 @@ var VALID_PAGES = /* @__PURE__ */ new Set([
   "rebut",
   "faux",
   "logi",
-  "dash",
   "dashm",
   "mois",
   "ref"
